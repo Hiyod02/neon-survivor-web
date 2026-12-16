@@ -11,16 +11,36 @@
 
   const clampPct = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
 
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-    if (raw && typeof raw === "object") {
-      if (Number.isFinite(raw.music)) settings.music = clampPct(raw.music);
-      if (Number.isFinite(raw.sfx)) settings.sfx = clampPct(raw.sfx);
+  // V3.0 : lecture tolérante des réglages (copie de secours « .bak », archive « .corrupt »).
+  function readSettings() {
+    let raw = null;
+    try { raw = localStorage.getItem(STORE_KEY); } catch (e) { return; }
+    if (raw === null) return;
+    const apply = (str) => {
+      let obj;
+      try { obj = JSON.parse(str); } catch (e) { return false; }
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
+      if (Number.isFinite(obj.music)) settings.music = clampPct(obj.music);
+      if (Number.isFinite(obj.sfx)) settings.sfx = clampPct(obj.sfx);
+      return true;
+    };
+    if (apply(raw)) return;
+    // Réglage principal illisible : on tente la copie de secours sans effacer l'original.
+    let bak = null;
+    try { bak = localStorage.getItem(STORE_KEY + ".bak"); } catch (e) { bak = null; }
+    try { localStorage.setItem(STORE_KEY + ".corrupt", raw); } catch (e) { /* stockage plein */ }
+    if (bak !== null && apply(bak)) {
+      try { localStorage.setItem(STORE_KEY, bak); } catch (e) { /* la copie reste en secours */ }
     }
-  } catch (e) { /* stockage indisponible : on garde les valeurs par défaut */ }
+  }
+  readSettings();
 
   function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) { /* on ignore */ }
+    const str = JSON.stringify(settings);
+    try {
+      localStorage.setItem(STORE_KEY, str);
+      try { localStorage.setItem(STORE_KEY + ".bak", str); } catch (e) { /* la copie est un bonus */ }
+    } catch (e) { /* on ignore */ }
   }
 
   // ---------- État audio ----------
@@ -40,6 +60,9 @@
     flame: 0.16, laser: 0.08, missile: 0.09, chain: 0.08,
     shield: 0.18, evolve: 0.2,
     fuse: 0.09, summon: 0.15, phase: 0.2, hazard: 0.12, sap: 0.15,
+    // V3.0 : limite aussi les rafales de sons rares (tempête, boss, écrans).
+    thunder: 0.28, heal: 0.1, levelup: 0.25, upgrade: 0.05,
+    bossdown: 0.25, boss: 0.25, victory: 0.3, gameover: 0.3,
   };
 
   // ---------- Musique : petit morceau synthwave en boucle ----------

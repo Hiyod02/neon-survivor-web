@@ -724,6 +724,19 @@ body:not(.touch) #touch-ui { display: none !important; }
   width: min(82vw, 430px);
 }
 
+/* V3.0 : panneau Paramètres à largeur bornée -> aucun débordement horizontal sur petit écran. */
+#screen-settings .panel {
+  width: min(92vw, 502px);
+}
+#screen-settings .settings {
+  width: 100%;
+  max-width: 430px;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #screen-settings .panel { width: auto; max-width: min(95vw, 780px); }
+  #screen-settings .settings { width: min(70vw, 430px); }
+}
+
 .setting-row {
   display: grid;
   grid-template-columns: auto 1fr auto;

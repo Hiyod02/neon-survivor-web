@@ -219,6 +219,89 @@
     bullet: "#7df9ff",
   };
 
+  // ---------- V3.0 : stockage sûr (sauvegardes corrompues, copie de secours) ----------
+  // Chaque sauvegarde importante est écrite en double : la clé principale et une copie
+  // « .bak ». Si la principale est illisible (JSON abîmé), on restaure la copie sans
+  // jamais effacer la donnée : le contenu corrompu est archivé dans « .corrupt ».
+  const STORE_LABELS = {
+    "neonSurvivor.run": "partie en cours",
+    "neonSurvivor.best": "record de temps",
+    "neonSurvivor.bestLevel": "record de niveau",
+    "neonSurvivor.coins": "pièces",
+    "neonSurvivor.skins": "skins",
+    "neonSurvivor.bestiary": "bestiaire",
+    "neonSurvivor.tutorialDone": "didacticiel",
+    "neonSurvivor.controlsSeen": "aide",
+    "neonSurvivor.meta": "progression",
+    "neonSurvivor.comfort": "confort",
+    "neonSurvivor.quality": "qualité graphique",
+  };
+  const STORE_BAD = {};
+  const storeRecoveredLabels = [];
+  const storeLostLabels = [];
+
+  function parseStore(raw, validate) {
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch (e) { return STORE_BAD; }
+    try {
+      const out = validate(parsed);
+      return out === null || out === undefined ? STORE_BAD : out;
+    } catch (e) {
+      return STORE_BAD;
+    }
+  }
+
+  // Lit une clé avec repli sécurisé. Renvoie null si la clé est absente ou irrécupérable.
+  function readStore(key, validate) {
+    let raw;
+    try { raw = localStorage.getItem(key); } catch (e) { return null; }
+    if (raw === null) return null;
+    const main = parseStore(raw, validate);
+    if (main !== STORE_BAD) return main;
+    // Donnée principale corrompue : on tente la copie de secours.
+    let bak = null;
+    try { bak = localStorage.getItem(key + ".bak"); } catch (e) { bak = null; }
+    const fromBak = bak !== null ? parseStore(bak, validate) : STORE_BAD;
+    try { localStorage.setItem(key + ".corrupt", raw); } catch (e) { /* stockage plein */ }
+    const label = STORE_LABELS[key] || key;
+    if (fromBak !== STORE_BAD) {
+      try { localStorage.setItem(key, bak); } catch (e) { /* la copie reste en secours */ }
+      storeRecoveredLabels.push(label);
+      console.warn("[NeonSurvivor] Sauvegarde récupérée depuis la copie de secours : " + key);
+      return fromBak;
+    }
+    storeLostLabels.push(label);
+    console.warn("[NeonSurvivor] Sauvegarde illisible archivée dans " + key + ".corrupt : " + key);
+    return null;
+  }
+
+  function writeStore(key, str) {
+    try {
+      localStorage.setItem(key, str);
+      try { localStorage.setItem(key + ".bak", str); } catch (e) { /* la copie est un bonus */ }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function dropStore(key) {
+    try {
+      localStorage.removeItem(key);
+      localStorage.removeItem(key + ".bak");
+    } catch (e) { /* rien */ }
+  }
+
+  function flushStoreNotices() {
+    if (!storeRecoveredLabels.length && !storeLostLabels.length) return;
+    let text;
+    if (storeRecoveredLabels.length) text = "SAUVEGARDE RÉCUPÉRÉE · " + storeRecoveredLabels.join(", ");
+    else text = "SAUVEGARDE ILLISIBLE ARCHIVÉE · " + storeLostLabels.join(", ");
+    showBanner(text, storeRecoveredLabels.length ? "good" : "boss");
+    storeRecoveredLabels.length = 0;
+    storeLostLabels.length = 0;
+  }
+
   // Ennemis : les nouveaux mobs se débloquent en montant de niveau.
   // Les statistiques affichées sont les valeurs de base (elles montent avec la partie).
   const ENEMY_TYPES = {
@@ -320,7 +403,9 @@
   const view = { w: 1280, h: 720 }; // taille logique de la zone visible
 
   function resize() {
-    DPR = Math.max(0.5, Math.min(window.devicePixelRatio || 1, 2) * dprMul);
+    // V3.0 : la qualité choisie (Faible / Moyen / Élevé) module la résolution de rendu.
+    const qBase = (GFX[gfxQuality] || GFX.high).base;
+    DPR = Math.max(0.5, Math.min(window.devicePixelRatio || 1, 2) * dprMul * qBase);
     W = canvas.clientWidth || window.innerWidth;
     H = canvas.clientHeight || window.innerHeight;
     canvas.width = Math.max(1, Math.round(W * DPR));
@@ -365,14 +450,6 @@
     return (cx - px) * (cx - px) + (cy - py) * (cy - py);
   }
 
-  function shuffle(arr) {
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
-  }
-
   function fmtTime(sec) {
     const s = Math.max(0, Math.floor(sec));
     return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
@@ -380,32 +457,26 @@
 
   // ---------- Sauvegarde du meilleur score ----------
   function loadBest() {
-    try {
-      const v = Number(localStorage.getItem(BEST_KEY));
-      return Number.isFinite(v) && v > 0 ? v : 0;
-    } catch (e) {
-      return 0;
-    }
+    const v = readStore(BEST_KEY, (x) => {
+      const n = Number(x);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    });
+    return v !== null && v > 0 ? v : 0;
   }
 
   function saveBest(sec) {
-    try {
-      localStorage.setItem(BEST_KEY, String(sec));
-    } catch (e) {
-      /* stockage indisponible : on ignore */
-    }
+    writeStore(BEST_KEY, String(sec));
   }
 
   let best = loadBest();
   el.bestStart.textContent = fmtTime(best);
 
   function loadBestLevel() {
-    try {
-      const v = Math.floor(Number(localStorage.getItem(BEST_LEVEL_KEY)));
-      return v >= 1 ? v : 1;
-    } catch (e) {
-      return 1;
-    }
+    const v = readStore(BEST_LEVEL_KEY, (x) => {
+      const n = Math.floor(Number(x));
+      return Number.isFinite(n) && n >= 1 ? n : null;
+    });
+    return v !== null ? v : 1;
   }
 
   let bestLevel = loadBestLevel();
@@ -413,7 +484,7 @@
   function noteBestLevel(lvl) {
     if (lvl <= bestLevel) return;
     bestLevel = lvl;
-    try { localStorage.setItem(BEST_LEVEL_KEY, String(bestLevel)); } catch (e) { /* rien */ }
+    writeStore(BEST_LEVEL_KEY, String(bestLevel));
     if (el.menuBestLevel) el.menuBestLevel.textContent = String(bestLevel);
     // V2.2 : record de niveau suivi par les missions.
     if (meta && meta.life) {
@@ -443,32 +514,27 @@
   let wallet = 0;
 
   function loadProgress() {
-    try {
-      const w = Number(localStorage.getItem(WALLET_KEY));
-      if (Number.isFinite(w) && w > 0) wallet = Math.floor(w);
-      const raw = JSON.parse(localStorage.getItem(SKINS_KEY) || "{}");
-      if (raw && typeof raw === "object") {
-        if (Array.isArray(raw.owned)) {
-          for (const s of SKINS) {
-            if (s.cost === 0 || raw.owned.indexOf(s.id) !== -1) ownedSkins.add(s.id);
-          }
+    const w = readStore(WALLET_KEY, (x) => {
+      const n = Number(x);
+      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+    });
+    if (w !== null) wallet = w;
+    const raw = readStore(SKINS_KEY, (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : null));
+    if (raw) {
+      if (Array.isArray(raw.owned)) {
+        for (const s of SKINS) {
+          if (s.cost === 0 || raw.owned.indexOf(s.id) !== -1) ownedSkins.add(s.id);
         }
-        if (typeof raw.equipped === "string" && ownedSkins.has(raw.equipped)) equippedSkin = raw.equipped;
       }
-      // Ancienne boutique d'améliorations : on l'efface, ces bonus n'existent plus.
-      localStorage.removeItem("neonSurvivor.shop");
-    } catch (e) {
-      /* stockage indisponible : on garde les valeurs par défaut */
+      if (typeof raw.equipped === "string" && ownedSkins.has(raw.equipped)) equippedSkin = raw.equipped;
     }
+    // Ancienne boutique d'améliorations : on l'efface, ces bonus n'existent plus.
+    try { localStorage.removeItem("neonSurvivor.shop"); } catch (e) { /* rien */ }
   }
 
   function saveProgress() {
-    try {
-      localStorage.setItem(WALLET_KEY, String(wallet));
-      localStorage.setItem(SKINS_KEY, JSON.stringify({ owned: Array.from(ownedSkins), equipped: equippedSkin }));
-    } catch (e) {
-      /* stockage indisponible : on ignore */
-    }
+    writeStore(WALLET_KEY, String(wallet));
+    writeStore(SKINS_KEY, JSON.stringify({ owned: Array.from(ownedSkins), equipped: equippedSkin }));
   }
 
   loadProgress();
@@ -527,9 +593,9 @@
 
   function loadMeta() {
     const m = defaultMeta();
+    const raw = readStore(META_KEY, (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : null));
     try {
-      const raw = JSON.parse(localStorage.getItem(META_KEY) || "null");
-      if (raw && typeof raw === "object") {
+      if (raw) {
         if (raw.skills && typeof raw.skills === "object") {
           for (const s of NM.SKILLS) {
             const r = Math.floor(Number(raw.skills[s.id]));
@@ -575,11 +641,7 @@
 
   function saveMeta() {
     metaDirty = false;
-    try {
-      localStorage.setItem(META_KEY, JSON.stringify(meta));
-    } catch (e) {
-      /* stockage indisponible : on ignore */
-    }
+    writeStore(META_KEY, JSON.stringify(meta));
   }
 
   function ensureDaily() {
@@ -592,6 +654,8 @@
 
   meta = loadMeta();
   fx = NM.effects(meta.skills);
+  // Le record de niveau affiché suit aussi la progression permanente (reprise après migration).
+  if (meta.life.bestLevel > bestLevel) bestLevel = meta.life.bestLevel;
 
   function runActive() {
     return (state === "playing" || state === "paused" || state === "levelup" || state === "victory") && !!game.player;
@@ -911,8 +975,6 @@
     const owned = NM.SKILLS.reduce((n, s) => n + Math.min(s.max, meta.skills[s.id] || 0), 0);
     const maxRanks = NM.SKILLS.reduce((n, s) => n + s.max, 0);
     const missionsDone = NM.MISSIONS.filter((m) => meta.claimed[m.id]).length;
-    let discovered = 0;
-    try { discovered = JSON.parse(localStorage.getItem(DISCOVERED_KEY) || "[]").length; } catch (e) { discovered = 0; }
     const card = (title, rows) => `<section class="stats-card"><header class="stats-head">${title}</header>` +
       rows.map((r) => `<div class="stats-row"><span class="stats-label">${r[0]}</span><span class="stats-val">${r[1]}</span></div>`).join("") + `</section>`;
     let html = `<div class="stats-grid">`;
@@ -937,7 +999,7 @@
       ["Évolutions d'arme", fmtNum(L.evos)],
       ["Cartes sans dégâts", fmtNum(L.cleanZones)],
       ["Cartes en moins de 5 min", fmtNum(L.fastZones)],
-      ["Bestiaire", discovered + " / 10"],
+      ["Bestiaire", discovered.size + " / " + BESTIARY.length],
     ]);
     html += `</div>`;
     let total = 0;
@@ -966,7 +1028,7 @@
     if (!e.ctrlKey && !e.metaKey && !e.altKey) setTouchMode(false);
     const ae = document.activeElement;
     const buttonFocused = !!ae && ae.tagName === "BUTTON";
-    const menuState = state === "start" || state === "over" || state === "paused" || state === "levelup" || state === "victory" || state === "settings" || state === "shop" || state === "bestia" || state === "howto";
+    const menuState = state === "start" || state === "over" || state === "paused" || state === "levelup" || state === "victory" || state === "settings" || state === "shop" || state === "bestia" || state === "howto" || state === "meta";
     // Sur un menu, Entrée/Espace doivent pouvoir activer le bouton qui a le focus.
     if (BLOCKED_KEYS.has(e.code) && !(buttonFocused && menuState)) e.preventDefault();
     keys.add(e.code);
@@ -978,6 +1040,7 @@
       else if (state === "shop") closeShop();
       else if (state === "bestia") closeBestiary();
       else if (state === "howto") closeHowto();
+      else if (state === "meta") closeMeta();
       return;
     }
     if (state === "levelup") {
@@ -1012,8 +1075,13 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) return;
     resetJoysticks();
-    saveCurrentRun();
-    if (metaDirty) saveMeta();
+    // V3.0 : l'onglet caché met la partie en pause (et la sauvegarde) pour ne pas être
+    // frappé sans voir l'écran ; les autres écrans se contentent de sauvegarder.
+    if (state === "playing") setPause(true);
+    else {
+      saveCurrentRun();
+      if (metaDirty) saveMeta();
+    }
   });
   window.addEventListener("pagehide", () => {
     saveCurrentRun();
@@ -1184,12 +1252,6 @@
     }
   }
 
-  // Le bouton « PASSER EN HORIZONTAL » entre en plein écran, mais n'en sort jamais.
-  function enterFullscreenLandscape() {
-    if (isFullscreen()) lockLandscape();
-    else requestFullscreen();
-  }
-
   function toggleFullscreen() {
     if (isFullscreen()) exitFullscreen();
     else requestFullscreen();
@@ -1220,29 +1282,34 @@
   // Options de confort : secousse d'écran (1 / 0,4 / 0), flashs (1 / 0,3), interface (1 / 1,2).
   // Stockées à part : les sauvegardes existantes ne sont pas touchées.
   const COMFORT_KEY = "neonSurvivor.comfort";
+  const QUALITY_KEY = "neonSurvivor.quality";
+  const QUALITY_LEVELS = ["low", "mid", "high"];
   let comfort = loadComfort();
+  let gfxQuality = loadQuality();
 
   function loadComfort() {
     const c = { shake: 1, flash: 1, ui: 1 };
-    try {
-      const raw = JSON.parse(localStorage.getItem(COMFORT_KEY) || "null");
-      if (raw && typeof raw === "object") {
-        if (raw.shake === 0.4 || raw.shake === 0) c.shake = raw.shake;
-        if (raw.flash === 0.3) c.flash = raw.flash;
-        if (raw.ui === 1.2) c.ui = raw.ui;
-      }
-    } catch (e) {
-      /* stockage indisponible : valeurs par défaut */
+    const raw = readStore(COMFORT_KEY, (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : null));
+    if (raw) {
+      if (raw.shake === 0.4 || raw.shake === 0) c.shake = raw.shake;
+      if (raw.flash === 0.3) c.flash = raw.flash;
+      if (raw.ui === 1.2) c.ui = raw.ui;
     }
     return c;
   }
 
   function saveComfort() {
-    try {
-      localStorage.setItem(COMFORT_KEY, JSON.stringify(comfort));
-    } catch (e) {
-      /* on ignore */
-    }
+    writeStore(COMFORT_KEY, JSON.stringify(comfort));
+  }
+
+  // V3.0 : qualité graphique (Faible / Moyen / Élevé), stockée à part des sauvegardes.
+  function loadQuality() {
+    const q = readStore(QUALITY_KEY, (x) => (QUALITY_LEVELS.indexOf(x) !== -1 ? x : null));
+    return q || "high";
+  }
+
+  function saveQuality() {
+    writeStore(QUALITY_KEY, JSON.stringify(gfxQuality));
   }
 
   function applyComfort() {
@@ -1254,7 +1321,7 @@
       const box = document.getElementById(id);
       if (!box) return;
       box.querySelectorAll(".seg-btn").forEach((b) => {
-        const on = Number(b.getAttribute("data-val")) === val;
+        const on = String(b.getAttribute("data-val")) === String(val);
         b.classList.toggle("on", on);
         b.setAttribute("aria-pressed", on ? "true" : "false");
       });
@@ -1262,6 +1329,7 @@
     mark("set-shake", comfort.shake);
     mark("set-flash", comfort.flash);
     mark("set-ui", comfort.ui);
+    mark("set-quality", gfxQuality);
   }
 
   function bindComfortGroup(id, key) {
@@ -1282,6 +1350,28 @@
   bindComfortGroup("set-shake", "shake");
   bindComfortGroup("set-flash", "flash");
   bindComfortGroup("set-ui", "ui");
+
+  // V3.0 : choix de la qualité graphique (Faible / Moyen / Élevé).
+  function bindQualityGroup() {
+    const box = document.getElementById("set-quality");
+    if (!box) return;
+    box.addEventListener("click", (e) => {
+      const b = e.target && e.target.closest ? e.target.closest(".seg-btn") : null;
+      if (!b) return;
+      const val = b.getAttribute("data-val");
+      if (QUALITY_LEVELS.indexOf(val) === -1 || val === gfxQuality) return;
+      gfxQuality = val;
+      saveQuality();
+      qualityIdx = 0;
+      perfGood = 0;
+      perfTime = 0;
+      perfFrames = 0;
+      applyQuality();
+      syncComfortUI();
+      audio.sfx("click");
+    });
+  }
+  bindQualityGroup();
 
   function syncSettingsUI() {
     const s = audio.getSettings();
@@ -1507,20 +1597,20 @@
     flamer: {
       name: "LANCE-FLAMMES", short: "FLAMME", icon: "♨", color: "#ff8a2a",
       desc: "Dégâts continus dans un cône devant vous. Idéal contre les groupes.",
-      dmg: (l) => 1.22 + 0.3 * (l - 1),
+      dmg: (l) => 1.22 + 0.34 * (l - 1),
       interval: () => 0.1,
       range: (l) => 190 + 20 * l,
       cone: (l) => 0.48 + 0.025 * l,
-      upDesc: ["+0,30 dégât par tic, portée +20", "+0,30 dégât par tic, cône élargi", "+0,30 dégât par tic, portée +20", "+0,30 dégât par tic, cône élargi"],
+      upDesc: ["+0,34 dégât par tic, portée +20", "+0,34 dégât par tic, cône élargi", "+0,34 dégât par tic, portée +20", "+0,34 dégât par tic, cône élargi"],
       evo: { id: "inferno", name: "INFERNO", reqId: "range", req: 2, desc: "Cône élargi et les ennemis brûlent après le passage des flammes." },
     },
     laser: {
       name: "LASER", short: "LASER", icon: "▬", color: "#ff4de1",
       desc: "Un rayon instantané qui traverse tous les ennemis alignés.",
-      dmg: (l) => 11 + 4 * (l - 1),
-      interval: (l) => 1.25 * Math.pow(0.95, l - 1),
+      dmg: (l) => 12 + 4.2 * (l - 1),
+      interval: (l) => 1.2 * Math.pow(0.94, l - 1),
       range: (l) => 620 + 40 * l,
-      upDesc: ["+4 dégâts, cadence +5%", "+4 dégâts, portée +40", "+4 dégâts, cadence +5%", "+4 dégâts, portée +40"],
+      upDesc: ["+4,2 dégâts, cadence +6%", "+4,2 dégâts, portée +40", "+4,2 dégâts, cadence +6%", "+4,2 dégâts, portée +40"],
       evo: { id: "prisme", name: "PRISME", reqId: "crit", req: 2, desc: "Trois rayons en éventail et dégâts accrus." },
     },
     missiles: {
@@ -1536,11 +1626,11 @@
     chain: {
       name: "CHAÎNE ÉLECTRIQUE", short: "CHAÎNE", icon: "ϟ", color: "#8ff3ff",
       desc: "Un éclair qui rebondit entre les ennemis proches.",
-      dmg: (l) => 6.4 + 2 * (l - 1),
-      interval: (l) => 1.15 * Math.pow(0.95, l - 1),
+      dmg: (l) => 6.8 + 2.2 * (l - 1),
+      interval: (l) => 1.05 * Math.pow(0.93, l - 1),
       range: (l) => 400 + 15 * l,
       jumps: (l) => 2 + l,
-      upDesc: ["+2 dégâts, +1 rebond", "+2 dégâts, +1 rebond", "+2 dégâts, +1 rebond", "+2 dégâts, +1 rebond"],
+      upDesc: ["+2,2 dégâts, +1 rebond", "+2,2 dégâts, +1 rebond", "+2,2 dégâts, +1 rebond", "+2,2 dégâts, +1 rebond"],
       evo: { id: "orage", name: "ORAGE", reqId: "cadence", req: 2, desc: "Deux fois plus de rebonds et les ennemis touchés sont étourdis." },
     },
   };
@@ -1714,14 +1804,14 @@
   }
 
   function readSavedRun() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(RUN_KEY) || "null");
-      if (!raw || raw.v !== 1 || !raw.game || !raw.game.player) return null;
-      if (!Number.isFinite(Number(raw.game.time)) || raw.game.time < 0) return null;
+    return readStore(RUN_KEY, (raw) => {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+      // v1 est le format de toutes les versions publiées ; un champ v absent vient d'une très ancienne sauvegarde.
+      if (raw.v !== 1 && raw.v !== undefined) return null;
+      if (!raw.game || typeof raw.game !== "object" || !raw.game.player || typeof raw.game.player !== "object") return null;
+      if (!Number.isFinite(Number(raw.game.time)) || Number(raw.game.time) < 0) return null;
       return raw;
-    } catch (e) {
-      return null;
-    }
+    });
   }
 
   function pickEnemy(e) {
@@ -1769,17 +1859,15 @@
       data.victory = extra || victoryInfo || victoryFromGame();
     }
     savedRun = data;
-    try {
-      localStorage.setItem(RUN_KEY, JSON.stringify(data));
-    } catch (e) {
-      /* stockage indisponible : la reprise reste possible dans cet onglet */
-    }
+    // Stockage indisponible : la reprise reste possible dans cet onglet.
+    writeStore(RUN_KEY, JSON.stringify(data));
     updatePlayButton();
   }
 
   function clearRun() {
     savedRun = null;
-    try { localStorage.removeItem(RUN_KEY); } catch (e) { /* rien */ }
+    // La copie de secours est effacée aussi : une partie terminée ne doit jamais revenir.
+    dropStore(RUN_KEY);
     updatePlayButton();
   }
 
@@ -1824,7 +1912,11 @@
     const mp = makePlayer();
     const sp = d.player;
     const p = Object.assign(mp, sp);
-    p.up = Object.assign(makePlayer().up, sp.up && typeof sp.up === "object" ? sp.up : {});
+    // Compteurs d'améliorations : on ne garde que des entiers plausibles.
+    const upSrc = sp.up && typeof sp.up === "object" ? sp.up : {};
+    const upBase = makePlayer().up;
+    for (const k in upBase) upBase[k] = clamp(Math.floor(num(upSrc[k], 0)), 0, 99);
+    p.up = upBase;
     p.x = clamp(num(sp.x, MAP_W / 2), 30, MAP_W - 30);
     p.y = clamp(num(sp.y, MAP_H / 2), 30, MAP_H - 30);
     p.r = 15;
@@ -1857,14 +1949,19 @@
     p.sap = Math.max(0, num(sp.sap, 0));
     p.surge = Math.max(0, num(sp.surge, 0));
     p.slow = Math.max(0, num(sp.slow, 0));
-    if (Array.isArray(sp.weapons) && sp.weapons.length) {
-      p.weapons = sp.weapons.filter((w) => w && WEAPONS[w.id]).slice(0, MAX_WEAPONS).map((w) => ({
-        id: w.id, level: clamp(Math.floor(num(w.level, 1)), 1, 5), evo: !!w.evo,
-        timer: Math.max(0, num(w.timer, 0.15)), tick: 0, visual: 0,
-      }));
-    } else {
-      p.weapons = [{ id: "plasma", level: 1, evo: false, timer: 0.2, tick: 0, visual: 0 }];
+    p.weapons = [];
+    if (Array.isArray(sp.weapons)) {
+      for (const w of sp.weapons) {
+        if (!w || !WEAPONS[w.id] || p.weapons.length >= MAX_WEAPONS) continue;
+        if (p.weapons.some((x) => x.id === w.id)) continue;
+        p.weapons.push({
+          id: w.id, level: clamp(Math.floor(num(w.level, 1)), 1, 5), evo: !!w.evo,
+          timer: Math.max(0, num(w.timer, 0.15)), tick: 0, visual: 0,
+        });
+      }
     }
+    // Ancienne sauvegarde sans arme (ou liste illisible) : le fusil à plasma est offert.
+    if (!p.weapons.length) p.weapons = [{ id: "plasma", level: 1, evo: false, timer: 0.2, tick: 0, visual: 0 }];
     p.invuln = Math.max(num(sp.invuln, 0), 0.9);
     p.aim = num(sp.aim, 0);
     p.bob = num(sp.bob, 0);
@@ -1883,6 +1980,8 @@
       const bk = e.bossKind === "big" ? "big" : "mini";
       const type = !isBoss && ENEMY_TYPES[e.type] ? e.type : (isBoss ? "boss" : "basic");
       const info = isBoss ? BOSS_INFO[bk] : ENEMY_TYPES[type];
+      const bz = isBoss ? Math.max(0, Math.floor(num(e.bossZone, Math.max(0, Math.floor(num(d.zone, 0)))))) : 0;
+      const prof = isBoss ? bossProfile(bz) : null;
       return {
         type, boss: isBoss, bossKind: isBoss ? bk : undefined,
         num: isBoss ? Math.max(1, Math.floor(num(e.num, 1))) : undefined,
@@ -1907,11 +2006,11 @@
         specialKind: Math.max(0, Math.floor(num(e.specialKind, 0))),
         specialAttack: "", spiralTime: 0, spiralAngle: 0, spiralTick: 0,
         castTimer: 2.6, casting: 0, fuse: 0, lunge: 0, lungeTimer: 2.4, exploded: false,
-        bossZone: isBoss ? Math.max(0, Math.floor(num(e.bossZone, Math.max(0, Math.floor(num(d.zone, 0)))))) : 0,
-        bossPhase: isBoss ? clamp(Math.floor(num(e.bossPhase, 1)), 1, 4) : 0,
+        bossZone: bz,
+        bossPhase: isBoss ? clamp(Math.floor(num(e.bossPhase, 1)), 1, bk === "big" ? 3 : 2) : 0,
         bossPhases: isBoss ? (bk === "big" ? 3 : 2) : 0,
-        bossName: isBoss ? bossProfile(num(e.bossZone, 0))[bk] : "",
-        hazardColor: isBoss ? bossProfile(num(e.bossZone, 0)).hazard : "",
+        bossName: isBoss ? prof[bk] : "",
+        hazardColor: isBoss ? prof.hazard : "",
         attackIdx: Math.max(0, Math.floor(num(e.attackIdx, 0))),
         dashTime: 0, dashVX: 0, dashVY: 0,
       };
@@ -2207,16 +2306,14 @@
   const discovered = new Set(["basic"]);
 
   function loadDiscovered() {
-    try {
-      const arr = JSON.parse(localStorage.getItem(DISCOVERED_KEY) || "[]");
-      if (Array.isArray(arr)) {
-        for (const id of arr) if (bestiaryById[id]) discovered.add(id);
-      }
-    } catch (e) { /* stockage indisponible */ }
+    const arr = readStore(DISCOVERED_KEY, (x) => (Array.isArray(x) ? x : null));
+    if (arr) {
+      for (const id of arr) if (bestiaryById[id]) discovered.add(id);
+    }
   }
 
   function saveDiscovered() {
-    try { localStorage.setItem(DISCOVERED_KEY, JSON.stringify(Array.from(discovered))); } catch (e) { /* rien */ }
+    writeStore(DISCOVERED_KEY, JSON.stringify(Array.from(discovered)));
   }
 
   function isKnown(id) {
@@ -2385,16 +2482,20 @@
   let tutorial = null;
   let tutFallbackTip = false;
 
+  function flagStore(key) {
+    return readStore(key, (x) => (x === 1 || x === "1" ? "1" : null)) === "1";
+  }
+
   function controlsSeen() {
-    try { return localStorage.getItem(CONTROLS_KEY) === "1"; } catch (e) { return false; }
+    return flagStore(CONTROLS_KEY);
   }
 
   function tutorialDone() {
-    try { return localStorage.getItem(TUTORIAL_KEY) === "1"; } catch (e) { return false; }
+    return flagStore(TUTORIAL_KEY);
   }
 
   function markTutorialDone() {
-    try { localStorage.setItem(TUTORIAL_KEY, "1"); } catch (e) { /* rien */ }
+    writeStore(TUTORIAL_KEY, "1");
   }
 
   // V2.4 : l'aide s'ouvre aussi depuis la pause (bouton AIDE) et se referme sur l'écran d'origine.
@@ -2424,7 +2525,7 @@
     if (state !== "howto") return;
     // Seul le guide ouvert depuis le menu vaut « contrôles vus » au premier lancement.
     if (howtoFrom === "start") {
-      try { localStorage.setItem(CONTROLS_KEY, "1"); } catch (e) { /* rien */ }
+      writeStore(CONTROLS_KEY, "1");
     }
     if (howtoFrom === "settings") {
       state = "settings";
@@ -3305,7 +3406,7 @@
       // NEIGE : rafale de neige, le joueur est ralenti quelques secondes.
       game.gale = 4.5;
       for (let i = 0; i < 18; i++) {
-        if (game.particles.length >= MAX_PARTICLES) break;
+        if (game.particles.length >= particleCap) break;
         const a = rand(0, TAU), rr = rand(40, 260);
         game.particles.push({
           x: p.x + Math.cos(a) * rr, y: p.y + Math.sin(a) * rr,
@@ -3658,7 +3759,7 @@
   // ---------- Particules et effets ----------
   function burst(x, y, color, count, speed) {
     for (let i = 0; i < count; i++) {
-      if (game.particles.length >= MAX_PARTICLES) break;
+      if (game.particles.length >= particleCap) break;
       const a = rand(0, TAU);
       const s = rand(speed * 0.3, speed);
       game.particles.push({
@@ -3863,7 +3964,9 @@
       if (!def) continue;
       if (w.id === "flamer") { updateFlamer(p, w, def, dt, rm); continue; }
       w.timer -= dt * rm;
-      if (w.timer > 0) continue;
+      // V3.0 : tolerance de virgule flottante (sinon un intervalle de 0,1 s pile
+      // attendait une image de plus a 60 i/s : 0,1167 s au lieu de 0,100 s).
+      if (w.timer > 1e-6) continue;
       if (w.timer < -0.3) w.timer = 0;
       w.timer += def.interval(w.level, p);
       fireWeapon(p, w, def);
@@ -3914,7 +4017,7 @@
           kind: "missile",
           x: p.x + Math.cos(a) * (p.r + 4), y: p.y + Math.sin(a) * (p.r + 4),
           vx: Math.cos(a) * 230, vy: Math.sin(a) * 230,
-          r: 5, dmg: def.dmg(w.level) * (w.evo ? 1.2 : 1), life: 3.0,
+          r: 5, dmg: def.dmg(w.level) * (w.evo ? 1.2 : 1), life: 3.0 * rangeMulNow(p),
           splash: def.splash * (1 + 0.15 * p.aoe) * (w.evo ? 1.35 : 1),
           target: null, retarget: 0, trail: 0, src: "missiles", color: "#ffc24a",
         });
@@ -3992,7 +4095,7 @@
       w.visual = 0.03;
       p.muzzle = 0.06;
       for (let i = 0; i < 2; i++) {
-        if (game.particles.length >= MAX_PARTICLES) break;
+        if (game.particles.length >= particleCap) break;
         const a = p.aim + rand(-cone, cone);
         const reach = rand(range * 0.45, range);
         const life = rand(0.2, 0.38);
@@ -4005,7 +4108,8 @@
       audio.sfx("flame");
     }
     w.tick = (w.tick || 0) - dt * rm;
-    if (w.tick > 0) return;
+    // V3.0 : meme tolerance que les autres armes (0,1 s = 6 images a 60 i/s, pas 7).
+    if (w.tick > 1e-6) return;
     w.tick = def.interval(w.level, p);
     const enemies = game.enemies;
     const cosCone = Math.cos(cone);
@@ -4040,7 +4144,7 @@
       if (d2 > rr * rr) continue;
       const d = Math.sqrt(d2) || 1;
       if ((dx / d) * aimX + (dy / d) * aimY < cosCone && d > o.r + p.r + 6) continue;
-      damageObstacle(o, baseDmg * 0.5, o.x, o.y, "flamer");
+      damageObstacle(o, baseDmg * 0.5 * dmgMulNow(p), o.x, o.y, "flamer");
     }
   }
 
@@ -4071,7 +4175,7 @@
     b.vx = Math.cos(ang) * speed;
     b.vy = Math.sin(ang) * speed;
     b.trail = (b.trail || 0) - dt;
-    if (b.trail <= 0 && game.particles.length < MAX_PARTICLES - 4) {
+    if (b.trail <= 0 && game.particles.length < particleCap - 4) {
       b.trail = 0.035;
       game.particles.push({ x: b.x, y: b.y, vx: rand(-18, 18), vy: rand(-18, 18), life: 0.2, max: 0.2, color: "#ff9a3a", size: 3.2, hot: 1 });
     }
@@ -4108,7 +4212,8 @@
           y: cy + Math.sin(ang) * 10,
           vx: Math.cos(ang) * 580,
           vy: Math.sin(ang) * 580,
-          r: 3.6, dmg: Math.max(1, (2.2 + 0.3 * game.level) * dmgMulNow(p)), life: 0.62, cannon: true, src: "cannon",
+          // V3.0 : dégâts de base seulement ; rollDamage applique les multiplicateurs une seule fois.
+          r: 3.6, dmg: Math.max(1, 2.2 + 0.3 * game.level), life: 0.62, cannon: true, src: "cannon",
           color: "#ffd166",
         });
         audio.sfx("cannon");
@@ -4272,6 +4377,8 @@
     if (e.boss && state === "levelup") {
       el.levelupSub.textContent =
         (e.bossName || "BOSS") + " VAINCU ! +" + bossHeal + " VIE · +" + bossCoins + " ◎ · SURCHARGE — " + el.levelupSub.textContent;
+      // La sauvegarde de l'écran de niveau garde aussi ce sous-titre (sinon il serait perdu à la reprise).
+      saveRun("levelup", levelupExtra());
     }
     checkMissions();
   }
@@ -4372,9 +4479,11 @@
     audio.sfx("sap");
   }
 
+  // V3.0 : la mèche arrivée à zéro passe par killEnemy, qui déclenche VRAIMENT l'explosion
+  // (dégâts de zone, cercle, secousse). Avant, « exploded » était posé trop tôt et la
+  // détonation à la fin de la mèche ne blessait personne.
   function explodeEnemy(e, p) {
     if (e.dead || e.exploded) return;
-    e.exploded = true;
     e.fuse = 0;
     e.hp = 0;
     killEnemy(e);
@@ -4450,6 +4559,8 @@
     }
   }
 
+  const sepGrid = new Map(); // V3.0 : grille de séparation réutilisée à chaque image
+
   function updateEnemies(dt) {
     const p = game.player;
     const enemies = game.enemies;
@@ -4481,8 +4592,10 @@
     }
 
     // Grille spatiale : la séparation ne compare qu'aux voisins proches.
+    // V3.0 : grille et seaux réutilisés d'une image à l'autre (moins d'allocations, moins de GC).
     const cell = sepRadius;
-    const grid = new Map();
+    for (const bucket of sepGrid.values()) bucket.length = 0;
+    const grid = sepGrid;
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
       if (e.dead) continue;
@@ -4493,13 +4606,20 @@
     }
 
     for (let i = 0; i < enemies.length; i++) {
+      // V3.0 : si un niveau vient d'être gagné (ou le joueur vaincu) pendant la boucle,
+      // les ennemis restants ne doivent pas continuer à frapper derrière l'écran de choix.
+      if (state !== "playing") break;
       const e = enemies[i];
       if (e.dead) continue;
       // Brûlure (évolution Inferno) : dégâts réguliers sans recul.
       if (e.burn > 0) {
         e.burn -= dt;
         if (e.burnDps > 0) damageEnemy(e, e.burnDps * dt, e.x, e.y, false, e.burnSrc);
-        if (e.dead) continue;
+        if (e.dead) {
+          if (state !== "playing") break;
+          continue;
+        }
+        if (e.burn <= 0) { e.burn = 0; e.burnDps = 0; }
       }
       const dx = p.x - e.x, dy = p.y - e.y;
       const d = Math.hypot(dx, dy) || 1;
@@ -4749,6 +4869,7 @@
             const j = bucket[b];
             if (j === i) continue;
             const o = enemies[j];
+            if (o.dead) continue;
             const ox = e.x - o.x, oy = e.y - o.y;
             const d2 = ox * ox + oy * oy;
             if (d2 > 0 && d2 < sep2) {
@@ -5026,6 +5147,8 @@
     }
 
     updatePlayer(dt);
+    // V3.0 : un niveau gagné (ou la fin de la partie) pendant updatePlayer arrête la mise à jour ici.
+    if (state !== "playing") return;
     updateTutorial(dt);
     updateSpawning(dt);
     // V2.3 : événements aléatoires (dès le niveau 6) et mécanique propre au biome.
@@ -5146,7 +5269,7 @@
     ctx.fillRect(left, top, right - left, bottom - top);
     biome.drawDecor(ctx, left, top, right, bottom, game.time);
     // V2.3 : ambiance animée propre au biome (lucioles, flocons, braises...).
-    if (World) World.drawAmbient(ctx, left, top, right, bottom, idx, game.time);
+    if (World && ambientOn) World.drawAmbient(ctx, left, top, right, bottom, idx, game.time);
     ctx.restore();
     // Bordure néon de la carte (sans flou : plus léger à dessiner).
     ctx.save();
@@ -5160,15 +5283,6 @@
   }
 
   // ---------- Dessins ----------
-  function glow(color, blur) {
-    ctx.shadowColor = color;
-    ctx.shadowBlur = blur;
-  }
-
-  function noGlow() {
-    ctx.shadowBlur = 0;
-    ctx.shadowColor = "transparent";
-  }
 
   // Zones dangereuses (V2.3) : cercle d'alerte qui se remplit puis, selon le type :
   // flaque persistante, zone radioactive, sables mouvants, éclair de visée.
@@ -5538,9 +5652,11 @@
     for (const b of list) {
       const col = b.color || (b.kind === "cannon" ? "#ffd166" : COLORS.bullet);
       const gs = 17;
-      ctx.globalCompositeOperation = "lighter";
-      ctx.drawImage(glowSprite(col, 16), b.x - gs, b.y - gs, gs * 2, gs * 2);
-      ctx.globalCompositeOperation = "source-over";
+      if (bulletGlowOn) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.drawImage(glowSprite(col, 16), b.x - gs, b.y - gs, gs * 2, gs * 2);
+        ctx.globalCompositeOperation = "source-over";
+      }
       const k = b.kind === "missile" ? 0.04 : 0.045;
       ctx.strokeStyle = col;
       ctx.lineWidth = b.kind === "missile" ? 4 : 3.2;
@@ -5618,9 +5734,11 @@
       const kind = b.kind || "";
       const col = kind === "sniper" ? "#ff5470" : kind === "burst" ? "#ff5fd2" : b.boss ? "#ff2bd6" : "#9bff3a";
       const gs = b.r * 3.2 * pulse;
-      ctx.globalCompositeOperation = "lighter";
-      ctx.drawImage(glowSprite(col, 16), b.x - gs, b.y - gs, gs * 2, gs * 2);
-      ctx.globalCompositeOperation = "source-over";
+      if (bulletGlowOn) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.drawImage(glowSprite(col, 16), b.x - gs, b.y - gs, gs * 2, gs * 2);
+        ctx.globalCompositeOperation = "source-over";
+      }
       ctx.fillStyle = kind === "sniper" ? "#ff9aab" : kind === "burst" ? "#ffa8e8" : b.boss ? "#ff5ad0" : "#c8ff4a";
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r * pulse, 0, TAU);
@@ -5769,6 +5887,7 @@
   const mmCtx = el.minimap ? el.minimap.getContext("2d") : null;
   let mmCss = 0;
   let mmDpr = 1;
+  let mmTick = 0;
 
   function resizeMinimap() {
     if (!el.minimap) return;
@@ -5781,11 +5900,14 @@
     }
     mmCss = css;
     mmDpr = dpr;
+    mmTick = 0;
   }
 
   function drawMinimap() {
     if (!mmCtx || !game.player) return;
     if (!mmCss) resizeMinimap();
+    // V3.0 : en qualité Faible/Moyenne, la mini-carte est redessinée moins souvent.
+    if (mmEvery > 1 && (mmTick++ % mmEvery) !== 0) return;
     const c = mmCss, dpr = mmDpr;
     const sx = c / MAP_W, sy = c / MAP_H;
     mmCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -5820,16 +5942,34 @@
   }
 
   // ---------- Boucle principale ----------
-  // Qualité adaptative : si une image prend trop de temps, on réduit la résolution
-  // de rendu (le CSS garde la même taille). On remonte ensuite si ça redevient fluide.
+  // V3.0 : qualité graphique choisie (Faible / Moyen / Élevé) + qualité adaptative.
+  // La résolution, le nombre de particules, l'ambiance animée, les halos des projectiles
+  // et la fréquence de la mini-carte suivent le réglage ; la qualité adaptative continue
+  // de baisser la résolution si une image prend trop de temps, puis remonte si c'est fluide.
+  const GFX = {
+    low:  { base: 0.62, particles: 140, ambient: false, bulletGlow: false, mmEvery: 3 },
+    mid:  { base: 0.85, particles: 250, ambient: true,  bulletGlow: true,  mmEvery: 2 },
+    high: { base: 1,    particles: 400, ambient: true,  bulletGlow: true,  mmEvery: 1 },
+  };
   const DPR_STEPS = [1, 0.82, 0.68, 0.56];
   let qualityIdx = 0;
   let perfTime = 0, perfFrames = 0, perfGood = 0;
   let forceRender = true;
   let menuFrame = 0;
+  let particleCap = MAX_PARTICLES;
+  let ambientOn = true;
+  let bulletGlowOn = true;
+  let mmEvery = 1;
 
   function applyQuality() {
-    dprMul = DPR_STEPS[qualityIdx];
+    dprMul = DPR_STEPS[qualityIdx] || 1;
+    const q = GFX[gfxQuality] || GFX.high;
+    particleCap = q.particles;
+    ambientOn = q.ambient;
+    bulletGlowOn = q.bulletGlow;
+    mmEvery = q.mmEvery;
+    // Filet de sécurité : les particules déjà présentes au-delà du nouveau plafond sont retirées.
+    if (game.particles && game.particles.length > particleCap) game.particles.length = particleCap;
     resize();
     forceRender = true;
   }
@@ -5901,7 +6041,7 @@
   }
 
   // ---------- Démarrage ----------
-  resize();
+  applyQuality();
   resetGame();
   savedRun = readSavedRun();
   syncSettingsUI();
@@ -5914,6 +6054,8 @@
   // Premier lancement : encadré explicatif des contrôles. Le didacticiel démarre à la première partie.
   if (!controlsSeen()) openHowto(false);
   else showScreen("start");
+  // V3.0 : signale une sauvegarde récupérée ou archivée (sans jamais bloquer le jeu).
+  flushStoreNotices();
   requestAnimationFrame((t) => {
     game.lastTime = t;
     frame(t);

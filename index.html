@@ -189,7 +189,7 @@
   <div id="screen-settings" class="screen hidden">
     <div class="panel">
       <h2 class="title small">PARAMÈTRES</h2>
-      <p class="subtitle">Réglez le son et le confort de jeu.</p>
+      <p class="subtitle">Réglez le son, la qualité graphique et le confort de jeu.</p>
       <div class="settings">
         <label class="setting-row" for="set-music">
           <span class="setting-label">MUSIQUE</span>
@@ -201,6 +201,15 @@
           <input id="set-sfx" class="slider" type="range" min="0" max="100" step="5" value="80" aria-label="Volume des effets sonores">
           <output id="set-sfx-val" class="setting-val" for="set-sfx">80 %</output>
         </label>
+        <!-- V3.0 : qualité graphique (Faible / Moyen / Élevé) -->
+        <div class="setting-row setting-choice">
+          <span class="setting-label">QUALITÉ</span>
+          <div id="set-quality" class="seg" role="group" aria-label="Qualité graphique">
+            <button class="seg-btn" type="button" data-val="low">FAIBLE</button>
+            <button class="seg-btn" type="button" data-val="mid">MOYEN</button>
+            <button class="seg-btn" type="button" data-val="high">ÉLEVÉ</button>
+          </div>
+        </div>
         <!-- V2.4 : options de confort -->
         <div class="setting-row setting-choice">
           <span class="setting-label">SECOUSSE</span>
