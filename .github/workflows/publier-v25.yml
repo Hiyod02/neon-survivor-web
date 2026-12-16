@@ -1,0 +1,40 @@
+name: Publier la V2.5
+on:
+  push:
+    paths:
+      - '.github/workflows/publier-v25.yml'
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Telecharger l'archive V2.5
+        run: |
+          set -euo pipefail
+          UA="Mozilla/5.0 (X11; Linux x86_64)"
+          page=$(curl -fsSL -m 40 -A "$UA" "https://tmpfiles.org/dl/wEAL27rvpwdS/neon-survivor-web.zip")
+          url=$(printf '%s' "$page" | grep -oE 'https://tmpfiles\.org/dl/[0-9]+\.[0-9a-f]+/wEAL27rvpwdS/neon-survivor-web\.zip' | head -1)
+          test -n "$url"
+          curl -fsSL -m 60 -A "$UA" -o /tmp/jeu.zip "$url"
+          echo "245c72a5a4481fc5ccd32c19fc8f6366da47cad5accd6b224271c13e2b677f84  /tmp/jeu.zip" | sha256sum -c -
+          rm -rf /tmp/jeu && mkdir -p /tmp/jeu
+          unzip -q -o /tmp/jeu.zip -d /tmp/jeu
+          test "$(ls /tmp/jeu | wc -l)" = "8"
+          grep -q "V2.5" /tmp/jeu/game.js
+          grep -q "PHÉNIX" /tmp/jeu/game.js
+          grep -q "o_discover_14" /tmp/jeu/meta.js
+          grep -q "drawWarden" /tmp/jeu/skins.js
+          grep -q "shop-tip" /tmp/jeu/index.html
+          (cd /tmp/jeu && sha256sum index.html game.js meta.js world.js skins.js biomes.js audio.js style.css)
+      - name: Commit des fichiers V2.5
+        run: |
+          set -euo pipefail
+          cp /tmp/jeu/index.html /tmp/jeu/game.js /tmp/jeu/meta.js /tmp/jeu/world.js /tmp/jeu/skins.js /tmp/jeu/biomes.js /tmp/jeu/audio.js /tmp/jeu/style.css .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q -f .github/workflows/publier-v25.yml
+          git add index.html game.js meta.js world.js skins.js biomes.js audio.js style.css
+          git commit -m "V2.5 : nouveaux skins et nouveaux ennemis"
+          git push
