@@ -22,6 +22,7 @@
     bossFill: document.getElementById("boss-fill"),
     bossLabel: document.querySelector("#boss-hud .boss-label"),
     bossHpText: document.getElementById("boss-hp-text"),
+    bonusTag: document.getElementById("bonus-tag"),
     coinText: document.getElementById("coin-hud"),
     minimap: document.getElementById("minimap"),
     screenStart: document.getElementById("screen-start"),
@@ -53,6 +54,7 @@
     playSub: document.getElementById("play-sub"),
     btnNewRun: document.getElementById("btn-new-run"),
     shopCoins: document.getElementById("shop-coins"),
+    shopTip: document.getElementById("shop-tip"),
     shopItems: document.getElementById("shop-items"),
     btnShop: document.getElementById("btn-shop"),
     btnShopOver: document.getElementById("btn-shop-over"),
@@ -90,6 +92,9 @@
     setMusicVal: document.getElementById("set-music-val"),
     setSfx: document.getElementById("set-sfx"),
     setSfxVal: document.getElementById("set-sfx-val"),
+    overDetail: document.getElementById("over-detail"),
+    overTip: document.getElementById("over-tip"),
+    btnHowtoPause: document.getElementById("btn-howto-pause"),
     screenHowto: document.getElementById("screen-howto"),
     howtoList: document.getElementById("howto-list"),
     btnHowto: document.getElementById("btn-howto"),
@@ -99,8 +104,19 @@
     btnTutorial: document.getElementById("btn-tutorial"),
     btnTutorialSettings: document.getElementById("btn-tutorial-settings"),
     btnNavBestia: document.getElementById("btn-nav-bestia"),
-    btnNavSkins: document.getElementById("btn-nav-skins"),
+    btnNavProg: document.getElementById("btn-nav-prog"),
     btnNavCombat: document.getElementById("btn-nav-combat"),
+    screenMeta: document.getElementById("screen-meta"),
+    metaCoins: document.getElementById("meta-coins"),
+    metaTabSkills: document.getElementById("meta-tab-skills"),
+    metaTabMissions: document.getElementById("meta-tab-missions"),
+    metaTabStats: document.getElementById("meta-tab-stats"),
+    metaSkills: document.getElementById("meta-skills"),
+    metaMissions: document.getElementById("meta-missions"),
+    metaStats: document.getElementById("meta-stats"),
+    btnMetaBack: document.getElementById("btn-meta-back"),
+    btnMetaOver: document.getElementById("btn-meta-over"),
+    missionToast: document.getElementById("mission-toast"),
     btnNavSettings: document.getElementById("btn-nav-settings"),
     menuBestLevel: document.getElementById("menu-best-level"),
     menuPlayer: document.getElementById("menu-player"),
@@ -115,6 +131,7 @@
   const audio = window.NeonAudio;
   const Biomes = window.NeonBiomes;
   const Skins = window.NeonSkins;
+  const World = window.NeonWorld;
 
   // ---------- Contrôles hybrides : dernier périphérique utilisé ----------
   // Souris ou clavier → visée souris et joysticks masqués.
@@ -194,6 +211,9 @@
     enemyTank: "#b44dff",
     enemyShooter: "#39ff88",
     enemySplitter: "#ffd23f",
+    enemyExplosive: "#ff5a3a",
+    enemyParasite: "#c86bff",
+    enemySummoner: "#4ad7ff",
     boss: "#ff2bd6",
     bossMini: "#8f6bff",
     bullet: "#7df9ff",
@@ -227,28 +247,80 @@
       desc: "Gelée verte visqueuse. En mourant, elle se sépare en deux petites gelées rapides.",
       r: 20, hp: 10, dmg: 7, speed: 55, xp: 3, color: COLORS.enemySplitter,
     },
+    explosive: {
+      name: "DÉTONATEUR", role: "Explosif", unlock: 5,
+      desc: "Bombe orange à mèche. Il s'arrête près de vous, clignote, puis explose. Fuyez le cercle rouge !",
+      r: 17, hp: 6, dmg: 12, speed: 72, xp: 4, color: COLORS.enemyExplosive,
+    },
+    parasite: {
+      name: "PARASITE", role: "Poursuivant", unlock: 9,
+      desc: "Tique violette qui bondit par moments. Sa morsure affaiblit vos dégâts et votre vitesse pendant 4 s.",
+      r: 13, hp: 8, dmg: 5, speed: 86, xp: 3, color: COLORS.enemyParasite,
+    },
+    summoner: {
+      name: "INVOCATEUR", role: "Invocateur", unlock: 14,
+      desc: "Mage cyan qui garde ses distances et invoque des sbires. Éliminez-le en priorité !",
+      r: 18, hp: 16, dmg: 6, speed: 46, xp: 7, color: COLORS.enemySummoner,
+    },
+    // V2.5 : quatre nouveaux adversaires.
+    sniper: {
+      name: "ŒIL", role: "Tireur d'élite", unlock: 7,
+      desc: "Sniper à longue vue. Il garde ses distances, verrouille sa cible avec un rayon rouge, puis tire un projectile très rapide. Esquivez après le verrouillage !",
+      r: 15, hp: 8, dmg: 8, speed: 52, xp: 5, color: "#bfe3ff",
+    },
+    warden: {
+      name: "PORTEUR", role: "Protecteur", unlock: 10,
+      desc: "Totem turquoise. Son aura protège les ennemis proches : ils subissent 40 % de dégâts en moins. Éliminez-le en premier !",
+      r: 19, hp: 16, dmg: 6, speed: 44, xp: 6, color: "#59f0c8",
+    },
+    charger: {
+      name: "BÉLIER", role: "Chargeur", unlock: 13,
+      desc: "Bête rouge qui s'immobilise, vise, puis fonce droit devant elle à toute vitesse. Changez de côté pour éviter sa ruée.",
+      r: 20, hp: 14, dmg: 11, speed: 56, xp: 6, color: "#ff2e3e",
+    },
+    burst: {
+      name: "ÉCLATEUR", role: "Éclateur", unlock: 15,
+      desc: "Bulbe rose instable. En mourant, il projette des éclats dans toutes les directions. Restez à distance pour l'éliminer.",
+      r: 16, hp: 12, dmg: 7, speed: 66, xp: 5, color: "#ff5fd2",
+    },
   };
 
   // Mini-boss (niveau 5) et gros boss (niveau 10). Leur force monte avec la durée de la partie.
   const BOSS_INFO = {
     mini: {
       name: "MINI-BOSS", role: "Mini-boss", unlock: MINI_BOSS_LEVEL,
-      desc: "Roi violet à la couronne cyan. Moins fort que le gros boss, mais déjà coriace.",
+      desc: "Boss de milieu de carte (niveau 5). Deux phases et des attaques propres à chaque biome.",
       hp: 95, dmg: 10, speed: 74, xp: 12, r: 32, color: COLORS.bossMini,
     },
     big: {
       name: "GROS BOSS", role: "Gros boss", unlock: BIG_BOSS_LEVEL,
-      desc: "Le Roi pourpre et or. Sa défaite annonce la fin de la map : tuez le dernier ennemi pour changer de thème.",
+      desc: "Boss de fin de carte (niveau 10). Trois phases, zones dangereuses et récompense de surcharge.",
       hp: 280, dmg: 16, speed: 54, xp: 28, r: 48, color: COLORS.boss,
     },
   };
 
+  // V2.1 : un boss nommé par biome, avec ses attaques. Chaque phase en débloque une de plus.
+  const BOSS_PROFILES = [
+    { mini: "RONCEUR", big: "ROI POURPRE", cMini: "#8f6bff", cBig: "#ff2bd6", hazard: "#b44dff", attacks: ["nova", "dash", "zones", "spiral"] },
+    { mini: "PINCEROI", big: "KRAKEN DES SABLES", cMini: "#ff9a5a", cBig: "#ffbe3b", hazard: "#ff9a5a", attacks: ["nova", "rain", "dash", "zones"] },
+    { mini: "BROYEUR", big: "TITAN DE PIERRE", cMini: "#9aa7c7", cBig: "#c7d2ea", hazard: "#9aa7c7", attacks: ["dash", "zones", "nova", "rain"] },
+    { mini: "LUREUR", big: "REINE DES EPINES", cMini: "#8dff6a", cBig: "#39ff88", hazard: "#5dff8a", attacks: ["summons", "nova", "zones", "spiral"] },
+    { mini: "GIVRELON", big: "COLOSSE DE GLACE", cMini: "#8fe6ff", cBig: "#bdefff", hazard: "#8fe6ff", attacks: ["nova", "rain", "dash", "spiral"] },
+    { mini: "MAGMOR", big: "SEIGNEUR DES CENDRES", cMini: "#ff7a2a", cBig: "#ff4d2a", hazard: "#ff5a1f", attacks: ["zones", "rain", "dash", "summons"] },
+  ];
+
+  function bossProfile(zone) {
+    const n = BOSS_PROFILES.length;
+    return BOSS_PROFILES[((zone % n) + n) % n];
+  }
+
   // ---------- Canvas et redimensionnement ----------
   let W = 0, H = 0, DPR = 1, viewScale = 1, vignette = null;
+  let dprMul = 1; // qualité dynamique : 1 = pleine résolution, puis réduit si le jeu ralentit
   const view = { w: 1280, h: 720 }; // taille logique de la zone visible
 
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    DPR = Math.max(0.5, Math.min(window.devicePixelRatio || 1, 2) * dprMul);
     W = canvas.clientWidth || window.innerWidth;
     H = canvas.clientHeight || window.innerHeight;
     canvas.width = Math.max(1, Math.round(W * DPR));
@@ -343,6 +415,12 @@
     bestLevel = lvl;
     try { localStorage.setItem(BEST_LEVEL_KEY, String(bestLevel)); } catch (e) { /* rien */ }
     if (el.menuBestLevel) el.menuBestLevel.textContent = String(bestLevel);
+    // V2.2 : record de niveau suivi par les missions.
+    if (meta && meta.life) {
+      if (lvl > meta.life.bestLevel) meta.life.bestLevel = lvl;
+      metaDirty = true;
+      checkMissions();
+    }
   }
 
   // ---------- Pièces, boutique de skins et progrès (sauvegardés) ----------
@@ -353,6 +431,12 @@
     { id: "monarque", name: "MONARQUE", desc: "Manteau pourpre et couronne dorée.", cost: 20 },
     { id: "cyber", name: "CYBER", desc: "Veste sombre et visière néon verte.", cost: 35 },
     { id: "flamme", name: "FLAMME", desc: "Veste de feu et bandeau doré.", cost: 50 },
+    // V2.5 : cinq nouveaux skins.
+    { id: "ombre", name: "OMBRE", desc: "Capuche nocturne et regard violet.", cost: 45 },
+    { id: "givre", name: "GIVRE", desc: "Combinaison des neiges et écharpe cyan.", cost: 60 },
+    { id: "samourai", name: "SAMOURAÏ", desc: "Armure rouge, bandeau et chignon doré.", cost: 85 },
+    { id: "mecha", name: "MÉCHA", desc: "Châssis d'acier, visière et antenne lumineuse.", cost: 110 },
+    { id: "phenix", name: "PHÉNIX", desc: "Ailes de feu et halo doré.", cost: 150 },
   ];
   const ownedSkins = new Set(["eclaireur"]);
   let equippedSkin = "eclaireur";
@@ -389,18 +473,484 @@
 
   loadProgress();
 
+  // ---------- V2.2 : progression permanente (compétences, missions, économie) ----------
+  const META_KEY = "neonSurvivor.meta";
+  const NM = window.NeonMeta;
+  let meta = null;
+  let fx = NM.effects({});
+  let metaDirty = false;
+  let metaSaveTimer = 0;
+  let coinPool = 0;
+  let metaFrom = "start";
+  let metaTab = "skills";
+  let toastTimer = 0;
+
+  function emptyByType() {
+    const o = {};
+    for (const k in ENEMY_TYPES) o[k] = 0;
+    return o;
+  }
+
+  function defaultDaily(date) {
+    return {
+      date: date, ids: NM.dailyIdsFor(date),
+      prog: { kills: 0, byType: emptyByType(), miniBoss: 0, bigBoss: 0, coins: 0, zones: 0, evos: 0, bestTime: 0, bestLevel: 1 },
+      claimed: {},
+    };
+  }
+
+  function defaultMeta() {
+    return {
+      v: 1,
+      skills: {},
+      life: {
+        kills: 0, elites: 0, miniBoss: 0, bigBoss: 0, boss: 0, coins: 0, zones: 0, evos: 0,
+        // V2.4 : statistiques de carriere (parties terminees, degats cumules).
+        runs: 0, dmgDealt: 0, dmgTaken: 0,
+        bestTime: 0, bestLevel: 1, byType: emptyByType(),
+        weaponDmg: { plasma: 0, flamer: 0, laser: 0, missiles: 0, chain: 0 },
+        maxBossRun: 0, maxBigRun: 0, cleanZones: 0, fastZones: 0,
+      },
+      claimed: {},
+      daily: defaultDaily(NM.dateKey()),
+    };
+  }
+
+  function cleanCount(obj, keys) {
+    const out = {};
+    for (const k of keys) {
+      const v = obj && typeof obj === "object" ? Math.floor(Number(obj[k])) : 0;
+      out[k] = Number.isFinite(v) && v > 0 ? v : 0;
+    }
+    return out;
+  }
+
+  function loadMeta() {
+    const m = defaultMeta();
+    try {
+      const raw = JSON.parse(localStorage.getItem(META_KEY) || "null");
+      if (raw && typeof raw === "object") {
+        if (raw.skills && typeof raw.skills === "object") {
+          for (const s of NM.SKILLS) {
+            const r = Math.floor(Number(raw.skills[s.id]));
+            if (Number.isFinite(r) && r > 0) m.skills[s.id] = Math.min(s.max, r);
+          }
+        }
+        const l = raw.life && typeof raw.life === "object" ? raw.life : {};
+        const li = m.life;
+        for (const k of ["kills", "elites", "miniBoss", "bigBoss", "boss", "coins", "zones", "evos", "maxBossRun", "maxBigRun", "cleanZones", "fastZones", "runs", "dmgDealt", "dmgTaken"]) {
+          const v = Math.floor(Number(l[k]));
+          if (Number.isFinite(v) && v > 0) li[k] = v;
+        }
+        li.bestTime = Math.max(0, Number(l.bestTime) || 0);
+        li.bestLevel = Math.max(1, Math.floor(Number(l.bestLevel) || 1));
+        li.byType = cleanCount(l.byType, Object.keys(ENEMY_TYPES));
+        li.weaponDmg = cleanCount(l.weaponDmg, ["plasma", "flamer", "laser", "missiles", "chain"]);
+        if (raw.claimed && typeof raw.claimed === "object") {
+          for (const k in raw.claimed) if (raw.claimed[k]) m.claimed[k] = true;
+        }
+        if (raw.daily && typeof raw.daily === "object" && raw.daily.date === NM.dateKey()) {
+          const d = raw.daily;
+          const prog = d.prog && typeof d.prog === "object" ? d.prog : {};
+          const dp = m.daily.prog;
+          for (const k of ["kills", "miniBoss", "bigBoss", "coins", "zones", "evos"]) {
+            const v = Math.floor(Number(prog[k]));
+            if (Number.isFinite(v) && v > 0) dp[k] = v;
+          }
+          dp.byType = cleanCount(prog.byType, Object.keys(ENEMY_TYPES));
+          dp.bestTime = Math.max(0, Number(prog.bestTime) || 0);
+          dp.bestLevel = Math.max(1, Math.floor(Number(prog.bestLevel) || 1));
+          if (Array.isArray(d.ids) && d.ids.length === 3 && d.ids.every((id) => NM.isDaily(id))) m.daily.ids = d.ids.slice();
+          if (d.claimed && typeof d.claimed === "object") for (const k in d.claimed) if (d.claimed[k]) m.daily.claimed[k] = true;
+        }
+      }
+    } catch (e) {
+      /* stockage indisponible ou données abîmées : on repart sur des valeurs saines */
+    }
+    // Reprise des anciens records (V2.0 et avant) : rien n'est perdu.
+    m.life.bestTime = Math.max(m.life.bestTime, loadBest());
+    m.life.bestLevel = Math.max(m.life.bestLevel, loadBestLevel());
+    return m;
+  }
+
+  function saveMeta() {
+    metaDirty = false;
+    try {
+      localStorage.setItem(META_KEY, JSON.stringify(meta));
+    } catch (e) {
+      /* stockage indisponible : on ignore */
+    }
+  }
+
+  function ensureDaily() {
+    const today = NM.dateKey();
+    if (!meta.daily || meta.daily.date !== today) {
+      meta.daily = defaultDaily(today);
+      metaDirty = true;
+    }
+  }
+
+  meta = loadMeta();
+  fx = NM.effects(meta.skills);
+
+  function runActive() {
+    return (state === "playing" || state === "paused" || state === "levelup" || state === "victory") && !!game.player;
+  }
+
   function updateCoinUi() {
     if (el.coinText) el.coinText.textContent = "◎ " + wallet;
     if (el.walletStart) el.walletStart.textContent = "◎ " + wallet;
     if (el.shopCoins) el.shopCoins.textContent = "◎ " + wallet;
+    if (el.metaCoins) el.metaCoins.textContent = "◎ " + wallet;
   }
 
-  function addCoins(n) {
-    if (!n) return;
-    wallet += n;
-    game.coins += n;
+  // Récompense hors partie (mission, record, découverte) : ne compte pas comme pièce ramassée.
+  function grantWallet(n) {
+    const v = Math.floor(n);
+    if (v <= 0) return;
+    wallet += v;
     saveProgress();
     updateCoinUi();
+  }
+
+  // Pièces ramassées en jeu : bonus de Cupidité, suivi des missions.
+  function addCoins(n) {
+    if (!n) return;
+    const base = Math.max(0, Math.round(n));
+    if (base <= 0) return;
+    coinPool += base * fx.coins;
+    const extra = Math.floor(coinPool);
+    coinPool -= extra;
+    // V2.3 : bonus « RUÉE D'OR » -> les pièces comptent double pendant 12 s.
+    const gold = bonusActive("gold") ? base : 0;
+    const total = base + extra + gold;
+    wallet += total;
+    if (game) game.coins += total;
+    meta.life.coins += base;
+    ensureDaily();
+    meta.daily.prog.coins += base;
+    metaDirty = true;
+    saveProgress();
+    updateCoinUi();
+    checkMissions();
+  }
+
+  function weaponDamageTotal() {
+    const w = meta.life.weaponDmg;
+    return (w.plasma || 0) + (w.flamer || 0) + (w.laser || 0) + (w.missiles || 0) + (w.chain || 0);
+  }
+
+  // Valeur d'un compteur de mission. scope "daily" lit les compteurs du jour, sinon ceux de toujours.
+  function metricFor(metric, scope) {
+    const life = meta.life;
+    const dp = meta.daily.prog;
+    const dailyScope = scope === "daily";
+    const run = runActive();
+    if (metric === "kills") return dailyScope ? dp.kills : life.kills;
+    if (metric.indexOf("kills:") === 0) {
+      const k = metric.slice(6);
+      return dailyScope ? (dp.byType[k] || 0) : (life.byType[k] || 0);
+    }
+    switch (metric) {
+      case "elites": return life.elites;
+      case "miniBoss": return dailyScope ? dp.miniBoss : life.miniBoss;
+      case "bigBoss": return dailyScope ? dp.bigBoss : life.bigBoss;
+      case "boss": return dailyScope ? dp.miniBoss + dp.bigBoss : life.miniBoss + life.bigBoss;
+      case "coins": return dailyScope ? dp.coins : life.coins;
+      case "zones": return dailyScope ? dp.zones : life.zones;
+      case "evos": return dailyScope ? dp.evos : life.evos;
+      case "discovered": return discovered.size;
+      case "bestTime": return Math.max(dailyScope ? dp.bestTime : life.bestTime, run ? game.time : 0);
+      case "bestLevel": return Math.max(dailyScope ? dp.bestLevel : life.bestLevel, run ? game.level : 0);
+      case "runBosses": return Math.max(life.maxBossRun, run && game.stats ? game.stats.bossKills : 0);
+      case "runBig": return Math.max(life.maxBigRun, run && game.stats ? game.stats.bigBossKills : 0);
+      case "cleanZones": return life.cleanZones;
+      case "fastZones": return life.fastZones;
+      case "weapon:any": return weaponDamageTotal();
+    }
+    if (metric.indexOf("weapon:") === 0) return life.weaponDmg[metric.slice(7)] || 0;
+    return 0;
+  }
+
+  // Vérifie toutes les missions et accorde les récompenses dès qu'elles sont terminées.
+  function checkMissions() {
+    ensureDaily();
+    const done = [];
+    let reward = 0;
+    for (const m of NM.MISSIONS) {
+      if (meta.claimed[m.id]) continue;
+      if (metricFor(m.metric, "life") >= m.target) {
+        meta.claimed[m.id] = true;
+        reward += m.reward;
+        done.push(m.name);
+      }
+    }
+    for (const id of meta.daily.ids) {
+      if (meta.daily.claimed[id]) continue;
+      const m = NM.missionById(id);
+      if (!m) continue;
+      if (metricFor(m.metric, "daily") >= m.target) {
+        meta.daily.claimed[id] = true;
+        reward += m.reward;
+        done.push(m.name);
+      }
+    }
+    if (!done.length) return;
+    metaDirty = true;
+    grantWallet(reward);
+    saveMeta();
+    if (done.length === 1) showToast("MISSION · " + done[0] + " · +" + reward + " ◎");
+    else showToast(done.length + " MISSIONS TERMINÉES · +" + reward + " ◎");
+    audio.sfx("upgrade");
+  }
+
+  // Applique les bonus « au début de la partie » (PV, bouclier, tourelles, projectiles).
+  // Les écarts sont calculés pour ne jamais cumuler deux fois, même après une reprise de sauvegarde.
+  function applyMetaSync(p) {
+    if (!p) return;
+    const want = { hp: Math.round(fx.maxHp), shield: Math.round(fx.shield), cannons: fx.cannons, proj: fx.proj };
+    const have = p.metaBonus && typeof p.metaBonus === "object" ? p.metaBonus : { hp: 0, shield: 0, cannons: 0, proj: 0 };
+    const prev = {
+      hp: Math.max(0, Math.floor(num(have.hp, 0))), shield: Math.max(0, Math.floor(num(have.shield, 0))),
+      cannons: Math.max(0, Math.floor(num(have.cannons, 0))), proj: Math.max(0, Math.floor(num(have.proj, 0))),
+    };
+    const dHp = want.hp - prev.hp;
+    if (dHp !== 0) {
+      p.maxHp = Math.max(1, p.maxHp + dHp);
+      if (dHp > 0) p.hp = Math.min(p.maxHp, p.hp + dHp);
+      p.hp = clamp(p.hp, 1, p.maxHp);
+    }
+    const dSh = want.shield - prev.shield;
+    if (dSh !== 0) {
+      p.shieldMax = Math.max(0, (p.shieldMax || 0) + dSh);
+      if (dSh > 0) p.shield = Math.min(p.shieldMax, (p.shield || 0) + dSh);
+      p.shield = clamp(p.shield || 0, 0, p.shieldMax);
+    }
+    const dCan = want.cannons - prev.cannons;
+    if (dCan !== 0) p.cannons = Math.max(0, (p.cannons || 0) + dCan);
+    const dProj = want.proj - prev.proj;
+    if (dProj !== 0) p.projAdd = Math.max(0, (p.projAdd || 0) + dProj);
+    p.metaBonus = want;
+  }
+
+  // Compteurs de mission mis à jour à chaque élimination.
+  function noteRunKill(e) {
+    if (!e) return;
+    ensureDaily();
+    const life = meta.life;
+    const dp = meta.daily.prog;
+    life.kills++;
+    dp.kills++;
+    if (e.boss) {
+      const big = e.bossKind === "big";
+      life.boss++;
+      if (big) { life.bigBoss++; dp.bigBoss++; } else { life.miniBoss++; dp.miniBoss++; }
+      if (game.stats) {
+        game.stats.bossKills++;
+        if (big) game.stats.bigBossKills++;
+        if (game.stats.bossKills > life.maxBossRun) life.maxBossRun = game.stats.bossKills;
+        if (game.stats.bigBossKills > life.maxBigRun) life.maxBigRun = game.stats.bigBossKills;
+      }
+    } else {
+      if (e.type) {
+        life.byType[e.type] = (life.byType[e.type] || 0) + 1;
+        dp.byType[e.type] = (dp.byType[e.type] || 0) + 1;
+      }
+      if (e.elite) life.elites++;
+    }
+    metaDirty = true;
+  }
+
+  function showToast(text) {
+    if (!el.missionToast) return;
+    if (!(state === "playing" || state === "paused" || state === "levelup" || state === "victory")) return;
+    el.missionToast.textContent = text;
+    el.missionToast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.missionToast.classList.remove("show"), 3200);
+  }
+
+  // ---------- V2.2 : écran Progression (compétences et missions) ----------
+  function openMeta(from) {
+    if (state !== "start" && state !== "over") return;
+    metaFrom = from;
+    state = "meta";
+    keys.clear();
+    resetJoysticks();
+    ensureDaily();
+    renderMeta();
+    showScreen("meta");
+  }
+
+  function closeMeta() {
+    if (state !== "meta") return;
+    saveMeta();
+    state = metaFrom;
+    updateCoinUi();
+    showScreen(metaFrom);
+  }
+
+  function setMetaTab(tab) {
+    if (state !== "meta") return;
+    metaTab = tab === "missions" ? "missions" : tab === "stats" ? "stats" : "skills";
+    renderMeta();
+    audio.sfx("coin");
+  }
+
+  function fmtMissionValue(m, v) {
+    if (m.time) return fmtTime(Math.min(v, m.target)) + " / " + fmtTime(m.target);
+    return Math.min(Math.floor(v), m.target) + " / " + m.target;
+  }
+
+  function renderMeta() {
+    updateCoinUi();
+    if (!el.metaTabSkills) return;
+    el.metaTabSkills.classList.toggle("on", metaTab === "skills");
+    el.metaTabMissions.classList.toggle("on", metaTab === "missions");
+    if (el.metaTabStats) el.metaTabStats.classList.toggle("on", metaTab === "stats");
+    el.metaSkills.classList.toggle("hidden", metaTab !== "skills");
+    el.metaMissions.classList.toggle("hidden", metaTab !== "missions");
+    if (el.metaStats) el.metaStats.classList.toggle("hidden", metaTab !== "stats");
+    if (metaTab === "skills") renderSkillTree();
+    else if (metaTab === "stats") renderStats();
+    else renderMissions();
+  }
+
+  function renderSkillTree() {
+    if (!el.metaSkills) return;
+    let html = "";
+    for (const b of NM.BRANCHES) {
+      let bought = 0, total = 0;
+      let rows = "";
+      for (const s of NM.SKILLS) {
+        if (s.branch !== b.id) continue;
+        total += s.max;
+        const rank = Math.min(s.max, meta.skills[s.id] || 0);
+        bought += rank;
+        const cost = NM.nextCost(s, rank);
+        let pips = "";
+        for (let i = 0; i < s.max; i++) pips += `<span class="pip${i < rank ? " on" : ""}"></span>`;
+        const maxed = cost == null;
+        const can = !maxed && wallet >= cost;
+        rows += `<div class="meta-skill${maxed ? " maxed" : ""}">` +
+          `<div class="meta-skill-info"><span class="meta-skill-name">${s.name}</span><span class="meta-skill-desc">${s.desc}</span></div>` +
+          `<div class="meta-skill-side"><span class="meta-pips${maxed ? " full" : ""}">${pips}</span>` +
+          `<button class="meta-buy btn small" type="button" data-skill="${s.id}"${can ? "" : " disabled"}>` +
+          (maxed ? "MAX" : "◎ " + cost) + `</button></div></div>`;
+      }
+      html += `<section class="meta-branch branch-${b.id}">` +
+        `<header class="meta-branch-head"><span class="meta-branch-ico" style="color:${b.color}">${b.icon}</span>` +
+        `<div class="meta-branch-txt"><span class="meta-branch-name" style="color:${b.color}">${b.name}</span><span class="meta-branch-desc">${b.desc}</span></div>` +
+        `<span class="meta-branch-rank">${bought} / ${total}</span></header>` +
+        `<div class="meta-branch-list">${rows}</div></section>`;
+    }
+    el.metaSkills.innerHTML = html;
+    el.metaSkills.querySelectorAll(".meta-buy").forEach((btn) => {
+      btn.addEventListener("click", () => buySkill(btn.getAttribute("data-skill")));
+    });
+  }
+
+  function buySkill(id) {
+    if (state !== "meta") return;
+    const s = NM.skillById(id);
+    if (!s) return;
+    const rank = Math.min(s.max, meta.skills[id] || 0);
+    const cost = NM.nextCost(s, rank);
+    if (cost == null || wallet < cost) return;
+    wallet -= cost;
+    meta.skills[id] = rank + 1;
+    fx = NM.effects(meta.skills);
+    metaDirty = true;
+    saveProgress();
+    saveMeta();
+    audio.sfx("upgrade");
+    renderMeta();
+  }
+
+  function missionCard(m, value, done) {
+    const pct = clamp((value / m.target) * 100, 0, 100);
+    return `<div class="meta-mission${done ? " done" : ""}">` +
+      `<div class="mm-head"><span class="mm-name">${m.name}</span><span class="mm-reward">${done ? "TERMINÉE · +" + m.reward + " ◎" : "◎ " + m.reward}</span></div>` +
+      `<div class="mm-desc">${m.desc}</div>` +
+      `<div class="mm-bar"><div class="mm-fill" style="width:${pct.toFixed(0)}%"></div></div>` +
+      `<div class="mm-prog">${done ? "Reçu" : fmtMissionValue(m, value)}</div></div>`;
+  }
+
+  function renderMissions() {
+    if (!el.metaMissions) return;
+    ensureDaily();
+    let html = `<div class="mm-sec">QUOTIDIENNES · renouvelées chaque jour</div><div class="mm-grid">`;
+    for (const id of meta.daily.ids) {
+      const m = NM.missionById(id);
+      if (!m) continue;
+      html += missionCard(m, metricFor(m.metric, "daily"), !!meta.daily.claimed[id]);
+    }
+    html += `</div>`;
+    const groups = [
+      ["objectif", "OBJECTIFS PERMANENTS"],
+      ["boss", "OBJECTIFS DE BOSS"],
+      ["arme", "MISSIONS D'ARMES"],
+      ["defi", "DÉFIS DE SURVIE"],
+    ];
+    for (const group of groups) {
+      html += `<div class="mm-sec">${group[1]}</div><div class="mm-grid">`;
+      for (const m of NM.MISSIONS) {
+        if (m.kind !== group[0]) continue;
+        html += missionCard(m, metricFor(m.metric, "life"), !!meta.claimed[m.id]);
+      }
+      html += `</div>`;
+    }
+    el.metaMissions.innerHTML = html;
+  }
+
+  // V2.4 : troisième onglet de la Progression — statistiques de carrière.
+  // Lit uniquement meta.life (complété par loadMeta pour les anciennes sauvegardes).
+  function renderStats() {
+    if (!el.metaStats) return;
+    const L = meta.life;
+    const owned = NM.SKILLS.reduce((n, s) => n + Math.min(s.max, meta.skills[s.id] || 0), 0);
+    const maxRanks = NM.SKILLS.reduce((n, s) => n + s.max, 0);
+    const missionsDone = NM.MISSIONS.filter((m) => meta.claimed[m.id]).length;
+    let discovered = 0;
+    try { discovered = JSON.parse(localStorage.getItem(DISCOVERED_KEY) || "[]").length; } catch (e) { discovered = 0; }
+    const card = (title, rows) => `<section class="stats-card"><header class="stats-head">${title}</header>` +
+      rows.map((r) => `<div class="stats-row"><span class="stats-label">${r[0]}</span><span class="stats-val">${r[1]}</span></div>`).join("") + `</section>`;
+    let html = `<div class="stats-grid">`;
+    html += card("CARRIÈRE", [
+      ["Parties terminées", fmtNum(L.runs)],
+      ["Temps record", fmtTime(L.bestTime)],
+      ["Meilleur niveau", fmtNum(L.bestLevel)],
+      ["Cartes terminées", fmtNum(L.zones)],
+    ]);
+    html += card("COMBAT", [
+      ["Éliminations", fmtNum(L.kills)],
+      ["Élites", fmtNum(L.elites)],
+      ["Mini-boss vaincus", fmtNum(L.miniBoss)],
+      ["Gros boss vaincus", fmtNum(L.bigBoss)],
+      ["Dégâts infligés", fmtNum(L.dmgDealt)],
+      ["Dégâts subis", fmtNum(L.dmgTaken)],
+    ]);
+    html += card("PROGRESSION", [
+      ["Pièces ramassées", "◎ " + fmtNum(L.coins)],
+      ["Compétences", owned + " / " + maxRanks],
+      ["Missions accomplies", missionsDone + " / " + NM.MISSIONS.length],
+      ["Évolutions d'arme", fmtNum(L.evos)],
+      ["Cartes sans dégâts", fmtNum(L.cleanZones)],
+      ["Cartes en moins de 5 min", fmtNum(L.fastZones)],
+      ["Bestiaire", discovered + " / 10"],
+    ]);
+    html += `</div>`;
+    let total = 0;
+    for (const k in L.weaponDmg) total += Math.max(0, L.weaponDmg[k] || 0);
+    html += `<div class="mm-sec">DÉGÂTS PAR ARME · CARRIÈRE</div><div class="stats-weapons">`;
+    for (const k in L.weaponDmg) {
+      const d = Math.max(0, L.weaponDmg[k] || 0);
+      const pct = total > 0 ? (d / total) * 100 : 0;
+      const nm = WEAPONS[k] ? WEAPONS[k].short : k.toUpperCase();
+      html += `<div class="ov-weapon-row"><span class="ov-wname">${nm}</span><span class="ov-bar"><span class="ov-fill" style="width:${pct.toFixed(1)}%"></span></span><span class="ov-wval">${fmtNum(d)}</span></div>`;
+    }
+    html += `</div><p class="stats-note">Les statistiques de carrière sont enregistrées à la fin de chaque partie et conservées d'une version à l'autre.</p>`;
+    el.metaStats.innerHTML = html;
   }
 
   // ---------- Entrées ----------
@@ -463,8 +1013,12 @@
     if (!document.hidden) return;
     resetJoysticks();
     saveCurrentRun();
+    if (metaDirty) saveMeta();
   });
-  window.addEventListener("pagehide", saveCurrentRun);
+  window.addEventListener("pagehide", () => {
+    saveCurrentRun();
+    if (metaDirty) saveMeta();
+  });
 
   // Joysticks virtuels : gauche = déplacement, droit = visée.
   const joy = {
@@ -565,14 +1119,20 @@
   el.btnBestiaBack.addEventListener("click", closeBestiary);
   el.btnRivalPrev.addEventListener("click", () => shiftRival(-1));
   el.btnRivalNext.addEventListener("click", () => shiftRival(1));
-  if (el.btnHowto) el.btnHowto.addEventListener("click", () => openHowto(false));
-  if (el.btnHowtoSettings) el.btnHowtoSettings.addEventListener("click", () => openHowto(true));
+      if (el.btnHowto) el.btnHowto.addEventListener("click", () => openHowto(false));
+    if (el.btnHowtoPause) el.btnHowtoPause.addEventListener("click", () => openHowto("pause"));
+    if (el.btnHowtoSettings) el.btnHowtoSettings.addEventListener("click", () => openHowto(true));
   if (el.btnHowtoClose) el.btnHowtoClose.addEventListener("click", closeHowto);
   if (el.btnHowtoTutorial) el.btnHowtoTutorial.addEventListener("click", () => { closeHowto(); startTutorialFromMenu(); });
   if (el.btnTutorial) el.btnTutorial.addEventListener("click", startTutorialFromMenu);
   if (el.btnTutorialSettings) el.btnTutorialSettings.addEventListener("click", startTutorialFromSettings);
   if (el.btnNavBestia) el.btnNavBestia.addEventListener("click", () => openBestiary("start"));
-  if (el.btnNavSkins) el.btnNavSkins.addEventListener("click", () => openShop("start"));
+  if (el.btnNavProg) el.btnNavProg.addEventListener("click", () => openMeta("start"));
+  if (el.btnMetaOver) el.btnMetaOver.addEventListener("click", () => openMeta("over"));
+  if (el.btnMetaBack) el.btnMetaBack.addEventListener("click", closeMeta);
+  if (el.metaTabSkills) el.metaTabSkills.addEventListener("click", () => setMetaTab("skills"));
+  if (el.metaTabMissions) el.metaTabMissions.addEventListener("click", () => setMetaTab("missions"));
+  if (el.metaTabStats) el.metaTabStats.addEventListener("click", () => setMetaTab("stats"));
   if (el.btnNavCombat) el.btnNavCombat.addEventListener("click", startGame);
   if (el.btnNavSettings) el.btnNavSettings.addEventListener("click", () => openSettings("start"));
   if (el.tutSkip) el.tutSkip.addEventListener("click", () => { finishTutorial(true); });
@@ -656,13 +1216,81 @@
   // Plus aucun écran bloquant de rotation (corrige l'intégration itch.io en portrait).
   function checkRotate() {}
 
-  // ---------- Paramètres (sons) ----------
+  // ---------- Paramètres (sons + confort V2.4) ----------
+  // Options de confort : secousse d'écran (1 / 0,4 / 0), flashs (1 / 0,3), interface (1 / 1,2).
+  // Stockées à part : les sauvegardes existantes ne sont pas touchées.
+  const COMFORT_KEY = "neonSurvivor.comfort";
+  let comfort = loadComfort();
+
+  function loadComfort() {
+    const c = { shake: 1, flash: 1, ui: 1 };
+    try {
+      const raw = JSON.parse(localStorage.getItem(COMFORT_KEY) || "null");
+      if (raw && typeof raw === "object") {
+        if (raw.shake === 0.4 || raw.shake === 0) c.shake = raw.shake;
+        if (raw.flash === 0.3) c.flash = raw.flash;
+        if (raw.ui === 1.2) c.ui = raw.ui;
+      }
+    } catch (e) {
+      /* stockage indisponible : valeurs par défaut */
+    }
+    return c;
+  }
+
+  function saveComfort() {
+    try {
+      localStorage.setItem(COMFORT_KEY, JSON.stringify(comfort));
+    } catch (e) {
+      /* on ignore */
+    }
+  }
+
+  function applyComfort() {
+    document.body.classList.toggle("ui-large", comfort.ui > 1);
+  }
+
+  function syncComfortUI() {
+    const mark = (id, val) => {
+      const box = document.getElementById(id);
+      if (!box) return;
+      box.querySelectorAll(".seg-btn").forEach((b) => {
+        const on = Number(b.getAttribute("data-val")) === val;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    };
+    mark("set-shake", comfort.shake);
+    mark("set-flash", comfort.flash);
+    mark("set-ui", comfort.ui);
+  }
+
+  function bindComfortGroup(id, key) {
+    const box = document.getElementById(id);
+    if (!box) return;
+    box.addEventListener("click", (e) => {
+      const b = e.target && e.target.closest ? e.target.closest(".seg-btn") : null;
+      if (!b) return;
+      comfort[key] = Number(b.getAttribute("data-val"));
+      saveComfort();
+      applyComfort();
+      syncComfortUI();
+      audio.sfx("click");
+      if (typeof forceRender !== "undefined") forceRender = true;
+    });
+  }
+
+  bindComfortGroup("set-shake", "shake");
+  bindComfortGroup("set-flash", "flash");
+  bindComfortGroup("set-ui", "ui");
+
   function syncSettingsUI() {
     const s = audio.getSettings();
     el.setMusic.value = String(s.music);
     el.setSfx.value = String(s.sfx);
     el.setMusicVal.textContent = s.music + " %";
     el.setSfxVal.textContent = s.sfx + " %";
+    applyComfort();
+    syncComfortUI();
   }
 
   el.setMusic.addEventListener("input", () => {
@@ -697,6 +1325,34 @@
   let autoSaveTimer = 0;
   const game = makeGame();
 
+  // V2.2 : compteurs de la partie en cours (missions, défis).
+  function makeStats() {
+    return {
+      weaponDmg: { plasma: 0, flamer: 0, laser: 0, missiles: 0, chain: 0 },
+      bossKills: 0, bigBossKills: 0, zoneDmg: 0, zoneStartTime: 0, cleanFlag: 0, fastFlag: 0,
+      // V2.4 : statistiques detaillees de la partie (ecran game over).
+      dmgDealt: 0, dmgTaken: 0, dodges: 0, eventsSeen: 0, biomeUses: 0, bonusTaken: 0, obstaclesBroken: 0,
+    };
+  }
+
+  function normalizeStats(s) {
+    const st = makeStats();
+    if (s && typeof s === "object") {
+      st.bossKills = Math.max(0, Math.floor(num(s.bossKills, 0)));
+      st.bigBossKills = Math.max(0, Math.floor(num(s.bigBossKills, 0)));
+      st.zoneDmg = Math.max(0, num(s.zoneDmg, 0));
+      st.zoneStartTime = Math.max(0, num(s.zoneStartTime, 0));
+      st.cleanFlag = s.cleanFlag ? 1 : 0;
+      st.fastFlag = s.fastFlag ? 1 : 0;
+      // V2.4 : une ancienne sauvegarde sans ces compteurs part de zero.
+      for (const k of ["dmgDealt", "dmgTaken", "dodges", "eventsSeen", "biomeUses", "bonusTaken", "obstaclesBroken"]) st[k] = Math.max(0, num(s[k], 0));
+      if (s.weaponDmg && typeof s.weaponDmg === "object") {
+        for (const k in st.weaponDmg) st.weaponDmg[k] = Math.max(0, num(s.weaponDmg[k], 0));
+      }
+    }
+    return st;
+  }
+
   function makeGame() {
     return {
       time: 0,
@@ -719,6 +1375,15 @@
       coinPity: 0,
       eventTimer: 34,
       eventKind: "encircle",
+      // V2.3 : événements aléatoires, mécaniques de biome, obstacles et bonus.
+      lastEvent: "",
+      biomeTimer: 14,
+      obstacles: [],
+      bonusKind: "",
+      bonusTime: 0,
+      gale: 0,
+      stormTime: 0,
+      stormTick: 0,
       shake: 0,
       flash: 0,
       player: null,
@@ -729,69 +1394,237 @@
       particles: [],
       rings: [],
       blasts: [], // explosions en chaîne de la « BOMBE DE MORT »
+      beams: [],  // rayons laser et éclairs (V2.0)
+      hazards: [], // zones dangereuses des boss (V2.1)
       pickups: [],
       offers: [],
+      stats: makeStats(), // V2.2 : compteurs de missions
     };
   }
 
-  // Améliorations : les premières sont simples, puis viennent les pouvoirs « cheat ».
+  // ---------- V2.0 : améliorations à rareté, armes et évolutions ----------
+  // Communes : statistiques de base. Rares : effet de jeu. Épiques : pouvoirs.
+  // Légendaires : bonus puissants et rares. Chaque carte annonce sa rareté.
+  const MAX_WEAPONS = 3;
+  const RARITY_LABEL = { common: "COMMUNE", rare: "RARE", epic: "ÉPIQUE", legend: "LÉGENDAIRE" };
+  const RARITY_WEIGHT = { common: 100, rare: 46, epic: 22, legend: 8 };
+
   const UPGRADES = [
     {
-      id: "speed", name: "VITESSE", icon: "»", max: 6,
-      desc: "+10% de vitesse de déplacement",
-      apply: (p) => { p.speed *= 1.1; },
+      id: "speed", name: "VITESSE", icon: "»", max: 5, rarity: "common",
+      desc: "+8% de vitesse de déplacement",
+      apply: (p) => { p.speed *= 1.08; },
     },
     {
-      id: "damage", name: "DÉGÂTS", icon: "✶", max: 10,
-      desc: "+1 dégât par projectile",
-      apply: (p) => { p.damage += 1; },
+      id: "damage", name: "DÉGÂTS", icon: "✶", max: 6, rarity: "common",
+      desc: "+12% de dégâts pour toutes les armes",
+      apply: (p) => { p.dmgMul *= 1.12; },
     },
     {
-      id: "cadence", name: "CADENCE", icon: "≫", max: 6,
-      desc: "-12% de temps entre deux tirs",
-      apply: (p) => { p.fireInterval = Math.max(0.08, p.fireInterval * 0.88); },
+      id: "cadence", name: "CADENCE", icon: "≫", max: 5, rarity: "common",
+      desc: "+10% de cadence pour toutes les armes",
+      apply: (p) => { p.rateMul *= 1.1; },
     },
     {
-      id: "hp", name: "VIE MAX", icon: "♥", max: 6,
+      id: "hp", name: "VIE MAX", icon: "♥", max: 5, rarity: "common",
       desc: "+20 vie maximale, et soins immédiats",
       apply: (p) => { p.maxHp += 20; p.hp = Math.min(p.maxHp, p.hp + 20); },
     },
     {
-      id: "shots", name: "TIR MULTIPLE", icon: "※", max: 4,
-      desc: "+1 projectile par tir",
-      apply: (p) => { p.shots += 1; },
+      id: "range", name: "PORTÉE", icon: "⌖", max: 4, rarity: "common",
+      desc: "+12% de portée (et cône du lance-flammes)",
+      apply: (p) => { p.rangeMul *= 1.12; },
     },
     {
-      id: "cannon", name: "CANON EN PLUS", icon: "◎", max: 4,
+      id: "shots", name: "TIR MULTIPLE", icon: "※", max: 3, rarity: "rare",
+      desc: "+1 projectile au fusil à plasma et au lance-missiles",
+      apply: (p) => { p.projAdd += 1; },
+    },
+    {
+      id: "crit", name: "TIR CRITIQUE", icon: "✷", max: 4, rarity: "rare",
+      desc: "+8% de chances de coup critique (dégâts ×2)",
+      apply: (p) => { p.crit = Math.min(0.5, p.crit + 0.08); },
+    },
+    {
+      id: "regen", name: "RÉGÉNÉRATION", icon: "♻", max: 3, rarity: "rare",
+      desc: "+0,5 vie par seconde",
+      apply: (p) => { p.regen += 0.5; },
+    },
+    {
+      id: "cannon", name: "CANON ORBITAL", icon: "◎", max: 4, rarity: "epic",
       desc: "Un canon orbite autour de vous et tire tout seul",
       apply: (p) => { p.cannons += 1; },
     },
     {
-      id: "aoe", name: "DÉGÂTS DE ZONE", icon: "✸", max: 4,
-      desc: "Vos projectiles explosent et blessent autour de l'impact",
+      id: "aoe", name: "DÉGÂTS DE ZONE", icon: "✸", max: 3, rarity: "epic",
+      desc: "+20% de rayon d'explosion et éclats de zone",
       apply: (p) => { p.aoe += 1; },
     },
     {
-      id: "leech", name: "VOL DE VIE", icon: "✚", max: 3,
+      id: "thorns", name: "ÉPINES", icon: "✹", max: 3, rarity: "epic",
+      desc: "Renvoie 6 dégâts (+8 % par niveau) à l'ennemi qui vous touche",
+      apply: (p) => { p.thorns += 6; },
+    },
+    {
+      id: "bomb", name: "BOMBE DE MORT", icon: "✺", max: 3, rarity: "epic",
+      desc: "Les ennemis explosent en mourant et blessent leurs voisins",
+      apply: (p) => { p.bomb += 1; },
+    },
+    {
+      id: "shield", name: "BOUCLIER", icon: "⬡", max: 3, rarity: "epic",
+      desc: "+25 bouclier, rechargé après 5 s sans être touché",
+      apply: (p) => { p.shieldMax += 25; p.shield = p.shieldMax; },
+    },
+    {
+      id: "leech", name: "VOL DE VIE", icon: "✚", max: 3, rarity: "legend",
       desc: "+1 vie rendue pour chaque ennemi éliminé",
       apply: (p) => { p.lifesteal += 1; },
     },
     {
-      id: "regen", name: "RÉGÉNÉRATION", icon: "♻", max: 3,
-      desc: "+0,6 vie par seconde",
-      apply: (p) => { p.regen += 0.6; },
+      id: "rage", name: "FRÉNÉSIE", icon: "♨", max: 1, rarity: "legend",
+      desc: "Sous 40% de vie : +30% de dégâts et de cadence",
+      apply: (p) => { p.rage = 1; },
     },
     {
-      id: "thorns", name: "ÉPINES", icon: "✹", max: 3,
-      desc: "Renvoie 5 dégâts à l'ennemi qui vous touche",
-      apply: (p) => { p.thorns += 5; },
-    },
-    {
-      id: "bomb", name: "BOMBE DE MORT", icon: "✺", max: 3,
-      desc: "Les ennemis explosent en mourant et blessent leurs voisins",
-      apply: (p) => { p.bomb += 1; },
+      id: "aegis", name: "ÉGIDE", icon: "❖", max: 1, rarity: "legend",
+      desc: "+50 bouclier, recharge deux fois plus vite",
+      apply: (p) => { p.aegis = 1; p.shieldMax += 50; p.shield = p.shieldMax; },
     },
   ];
+
+  // Chaque arme a ses dégâts, sa cadence, sa portée, ses améliorations et son évolution.
+  const WEAPONS = {
+    plasma: {
+      name: "FUSIL À PLASMA", short: "PLASMA", icon: "✦", color: "#7df9ff",
+      desc: "Tirs rapides et puissants. L'arme de base, fiable à toutes les distances.",
+      dmg: (l) => 3.2 + 1.2 * (l - 1),
+      interval: (l) => 0.36 * Math.pow(0.93, l - 1),
+      count: (l) => 1 + Math.floor((l - 1) / 3),
+      range: (l) => 560,
+      upDesc: ["+1,2 dégât, cadence +7%", "+1,2 dégât, cadence +7%", "+1 projectile, +1,2 dégât", "+1,2 dégât, cadence +7%"],
+      evo: { id: "nova", name: "PLASMA NOVA", reqId: "aoe", req: 2, desc: "Les tirs traversent 3 ennemis et explosent à chaque impact." },
+    },
+    flamer: {
+      name: "LANCE-FLAMMES", short: "FLAMME", icon: "♨", color: "#ff8a2a",
+      desc: "Dégâts continus dans un cône devant vous. Idéal contre les groupes.",
+      dmg: (l) => 1.22 + 0.3 * (l - 1),
+      interval: () => 0.1,
+      range: (l) => 190 + 20 * l,
+      cone: (l) => 0.48 + 0.025 * l,
+      upDesc: ["+0,30 dégât par tic, portée +20", "+0,30 dégât par tic, cône élargi", "+0,30 dégât par tic, portée +20", "+0,30 dégât par tic, cône élargi"],
+      evo: { id: "inferno", name: "INFERNO", reqId: "range", req: 2, desc: "Cône élargi et les ennemis brûlent après le passage des flammes." },
+    },
+    laser: {
+      name: "LASER", short: "LASER", icon: "▬", color: "#ff4de1",
+      desc: "Un rayon instantané qui traverse tous les ennemis alignés.",
+      dmg: (l) => 11 + 4 * (l - 1),
+      interval: (l) => 1.25 * Math.pow(0.95, l - 1),
+      range: (l) => 620 + 40 * l,
+      upDesc: ["+4 dégâts, cadence +5%", "+4 dégâts, portée +40", "+4 dégâts, cadence +5%", "+4 dégâts, portée +40"],
+      evo: { id: "prisme", name: "PRISME", reqId: "crit", req: 2, desc: "Trois rayons en éventail et dégâts accrus." },
+    },
+    missiles: {
+      name: "LANCE-MISSILES", short: "MISSILES", icon: "➤", color: "#ffc24a",
+      desc: "Projectiles guidés qui explosent à l'impact. Parfait à moyenne portée.",
+      dmg: (l) => 7.6 + 1.9 * (l - 1),
+      interval: (l) => 1.38 * Math.pow(0.95, l - 1),
+      range: () => 760,
+      splash: 66,
+      upDesc: ["+1,9 dégât, cadence +5%", "+1 missile par salve", "+1,9 dégât, cadence +5%", "+1 missile par salve"],
+      evo: { id: "swarm", name: "ESSAIM", reqId: "shots", req: 2, desc: "Deux missiles supplémentaires et explosions élargies." },
+    },
+    chain: {
+      name: "CHAÎNE ÉLECTRIQUE", short: "CHAÎNE", icon: "ϟ", color: "#8ff3ff",
+      desc: "Un éclair qui rebondit entre les ennemis proches.",
+      dmg: (l) => 6.4 + 2 * (l - 1),
+      interval: (l) => 1.15 * Math.pow(0.95, l - 1),
+      range: (l) => 400 + 15 * l,
+      jumps: (l) => 2 + l,
+      upDesc: ["+2 dégâts, +1 rebond", "+2 dégâts, +1 rebond", "+2 dégâts, +1 rebond", "+2 dégâts, +1 rebond"],
+      evo: { id: "orage", name: "ORAGE", reqId: "cadence", req: 2, desc: "Deux fois plus de rebonds et les ennemis touchés sont étourdis." },
+    },
+  };
+
+  function weaponCount(w, p) {
+    const def = WEAPONS[w.id];
+    if (!def) return 1;
+    if (w.id === "plasma") return def.count(w.level) + p.projAdd;
+    if (w.id === "missiles") return 1 + Math.floor((w.level - 1) / 2) + p.projAdd + (w.evo ? 2 : 0);
+    return 1;
+  }
+
+  // Toutes les cartes possibles au niveau supérieur, avec un identifiant stable
+  // (les offres sauvegardées restent lisibles après reprise).
+  function buildOffers(p) {
+    const out = [];
+    for (const u of UPGRADES) {
+      if ((p.up[u.id] || 0) < u.max) out.push(u);
+    }
+    for (const w of p.weapons) {
+      const def = WEAPONS[w.id];
+      if (!def || w.evo) continue;
+      if (w.level < 5) {
+        out.push({
+          id: "wup:" + w.id, name: def.short + " NIV. " + (w.level + 1), icon: def.icon,
+          rarity: w.level >= 4 ? "epic" : "rare", weight: w.level >= 4 ? 34 : 58,
+          desc: def.upDesc[Math.min(w.level - 1, def.upDesc.length - 1)], weaponUp: w.id, tag: "ARME",
+        });
+      } else if (def.evo && (p.up[def.evo.reqId] || 0) >= def.evo.req) {
+        out.push({
+          id: "evo:" + w.id, name: def.evo.name, icon: "★", rarity: "legend", weight: 95,
+          desc: def.name + " : " + def.evo.desc, evo: w.id, tag: "ÉVOLUTION",
+        });
+      }
+    }
+    if (p.weapons.length < MAX_WEAPONS) {
+      for (const id in WEAPONS) {
+        if (p.weapons.some((w) => w.id === id)) continue;
+        const def = WEAPONS[id];
+        out.push({
+          id: "wnew:" + id, name: def.name, icon: def.icon,
+          rarity: "rare", weight: 52, desc: def.desc, weaponNew: id, tag: "NOUVELLE ARME",
+        });
+      }
+    }
+    if (!out.length) {
+      out.push({
+        id: "heal", name: "SOIN D'URGENCE", icon: "♥", rarity: "common", weight: 100,
+        desc: "Rend 40 points de vie", apply: (pl) => { pl.hp = Math.min(pl.maxHp, pl.hp + 40); },
+      });
+    }
+    return out;
+  }
+
+  function resolveOffer(id) {
+    if (!game.player) return null;
+    return buildOffers(game.player).find((o) => o.id === id) || null;
+  }
+
+  function offerWeight(o) {
+    const r = o.rarity || "common";
+    let w = (o.weight || RARITY_WEIGHT[r] || 100);
+    if (r === "legend") w *= 1 + Math.min(1.2, game.level * 0.02);
+    else if (r === "epic") w *= 1 + Math.min(0.5, game.level * 0.01);
+    else if (r === "common") w *= Math.max(0.6, 1 - game.level * 0.012);
+    return w;
+  }
+
+  function pickOffers(p, n) {
+    const pool = buildOffers(p);
+    const out = [];
+    while (out.length < n && pool.length) {
+      let total = 0;
+      for (const o of pool) total += offerWeight(o);
+      let r = Math.random() * total;
+      let idx = 0;
+      for (; idx < pool.length - 1; idx++) {
+        r -= offerWeight(pool[idx]);
+        if (r <= 0) break;
+      }
+      out.push(pool.splice(idx, 1)[0]);
+    }
+    return out;
+  }
 
   function makePlayer() {
     return {
@@ -822,7 +1655,13 @@
       thorns: 0,
       bomb: 0,
       muzzle: 0,
-      up: { speed: 0, damage: 0, cadence: 0, hp: 0, shots: 0, cannon: 0, aoe: 0, leech: 0, regen: 0, thorns: 0, bomb: 0 },
+      // V2.0 : multiplicateurs globaux, armes et bonus à effet de jeu.
+      dmgMul: 1, rateMul: 1, rangeMul: 1, projAdd: 0, crit: 0,
+      shield: 0, shieldMax: 0, shieldTimer: 0, rage: 0, aegis: 0,
+      sap: 0, surge: 0, slow: 0,
+      metaBonus: { hp: 0, shield: 0, cannons: 0, proj: 0 }, // V2.2 : bonus permanents déjà appliqués
+      weapons: [{ id: "plasma", level: 1, evo: false, timer: 0.2, tick: 0, visual: 0 }],
+      up: { speed: 0, damage: 0, cadence: 0, hp: 0, range: 0, shots: 0, crit: 0, cannon: 0, aoe: 0, leech: 0, regen: 0, thorns: 0, bomb: 0, shield: 0, rage: 0, aegis: 0 },
     };
   }
 
@@ -834,16 +1673,18 @@
 
   // ---------- Cycle de vie ----------
   function showScreen(name) {
+    forceRender = true;
     el.screenStart.classList.toggle("hidden", name !== "start");
     el.screenPause.classList.toggle("hidden", name !== "pause");
     el.screenSettings.classList.toggle("hidden", name !== "settings");
     el.screenShop.classList.toggle("hidden", name !== "shop");
     el.screenBestia.classList.toggle("hidden", name !== "bestia");
+    if (el.screenMeta) el.screenMeta.classList.toggle("hidden", name !== "meta");
     el.screenLevel.classList.toggle("hidden", name !== "levelup");
     el.screenVictory.classList.toggle("hidden", name !== "victory");
     el.screenOver.classList.toggle("hidden", name !== "over");
     if (el.screenHowto) el.screenHowto.classList.toggle("hidden", name !== "howto");
-    el.hud.classList.toggle("hidden", name === "start" || name === "settings" || name === "shop" || name === "bestia" || name === "howto");
+    el.hud.classList.toggle("hidden", name === "start" || name === "settings" || name === "shop" || name === "bestia" || name === "howto" || name === "meta");
     if (typeof resizeMinimap === "function") resizeMinimap();
     if (name === "start") {
       rivalAt = 0;
@@ -889,6 +1730,9 @@
       x: e.x, y: e.y, r: e.r, hp: e.hp, maxHp: e.maxHp, dmg: e.dmg, speed: e.speed, xp: e.xp,
       color: e.color, shootTimer: e.shootTimer || 0, flash: 0, wob: e.wob || 0, kbX: 0, kbY: 0,
       elite: !!e.elite, tutorial: !!e.tutorial,
+      chargeCd: e.chargeCd || 0, auraShow: !!e.auraShow,
+      bossZone: e.bossZone || 0, bossPhase: e.bossPhase || 0, attackIdx: e.attackIdx || 0,
+      specialTimer: e.specialTimer || 0,
     };
   }
 
@@ -901,10 +1745,14 @@
       pendingBosses: g.pendingBosses.slice(), bossNotice: g.bossNotice,
       zone: g.zone, zoneClear: g.zoneClear, clearTimer: g.clearTimer, bossCount: g.bossCount, coins: g.coins,
       eventTimer: g.eventTimer, eventKind: g.eventKind,
+      lastEvent: g.lastEvent, biomeTimer: g.biomeTimer,
+      bonusKind: g.bonusKind, bonusTime: g.bonusTime, gale: g.gale,
+      obstacles: g.obstacles.map((o) => ({ type: o.type, x: o.x, y: o.y, r: o.r, hp: o.hp, maxHp: o.maxHp, v: o.v || 0 })),
       tutorial: tutorial && tutorial.active ? { step: tutorial.step, timer: tutorial.timer, coinPicked: !!tutorial.coinPicked } : null,
       player: g.player,
       enemies: g.enemies.filter((e) => !e.dead).map(pickEnemy),
-      pickups: g.pickups.map((c) => ({ x: c.x, y: c.y, vx: c.vx, vy: c.vy, age: c.age, spin: c.spin, value: c.value })),
+      pickups: g.pickups.map((c) => ({ kind: c.kind || "coin", x: c.x, y: c.y, vx: c.vx, vy: c.vy, age: c.age, spin: c.spin, value: c.value, ttl: c.ttl || 0 })),
+      stats: g.stats,
     };
   }
 
@@ -965,7 +1813,13 @@
     fresh.bossCount = Math.max(0, Math.floor(num(d.bossCount, 0)));
     fresh.coins = Math.max(0, Math.floor(num(d.coins, 0)));
     fresh.eventTimer = Math.max(5, num(d.eventTimer, 34));
-    fresh.eventKind = d.eventKind === "charge" ? "charge" : "encircle";
+    // V2.3 : accepte tous les événements ; une ancienne sauvegarde reste sur encerclement/charge.
+    fresh.eventKind = typeof d.eventKind === "string" && EVENT_BASE[d.eventKind] ? d.eventKind : "encircle";
+    fresh.lastEvent = typeof d.lastEvent === "string" && EVENT_BASE[d.lastEvent] ? d.lastEvent : "";
+    fresh.biomeTimer = clamp(num(d.biomeTimer, 12), 3, 60);
+    fresh.bonusKind = typeof d.bonusKind === "string" && BONUS_TITLES[d.bonusKind] ? d.bonusKind : "";
+    fresh.bonusTime = clamp(num(d.bonusTime, 0), 0, 20);
+    fresh.gale = clamp(num(d.gale, 0), 0, 10);
 
     const mp = makePlayer();
     const sp = d.player;
@@ -988,6 +1842,29 @@
     p.moving = false;
     p.thorns = Math.max(0, num(sp.thorns, 0));
     p.bomb = Math.max(0, Math.floor(num(sp.bomb, 0)));
+    // Migration V2.0 : une ancienne sauvegarde (sans armes) reçoit le fusil à plasma,
+    // et ses anciens bonus (dégâts, cadence, projectiles) sont convertis en multiplicateurs.
+    p.dmgMul = Math.max(0.5, num(sp.dmgMul, clamp(p.damage / 3, 1, 6)));
+    p.rateMul = Math.max(0.5, num(sp.rateMul, clamp(0.4 / p.fireInterval, 1, 3.5)));
+    p.rangeMul = Math.max(0.5, num(sp.rangeMul, 1));
+    p.projAdd = Math.max(0, Math.floor(num(sp.projAdd, clamp(p.shots - 1, 0, 4))));
+    p.crit = clamp(num(sp.crit, 0), 0, 0.6);
+    p.shieldMax = Math.max(0, num(sp.shieldMax, 0));
+    p.shield = clamp(num(sp.shield, p.shieldMax), 0, p.shieldMax);
+    p.shieldTimer = Math.max(0, num(sp.shieldTimer, 0));
+    p.rage = Math.max(0, Math.floor(num(sp.rage, 0)));
+    p.aegis = Math.max(0, Math.floor(num(sp.aegis, 0)));
+    p.sap = Math.max(0, num(sp.sap, 0));
+    p.surge = Math.max(0, num(sp.surge, 0));
+    p.slow = Math.max(0, num(sp.slow, 0));
+    if (Array.isArray(sp.weapons) && sp.weapons.length) {
+      p.weapons = sp.weapons.filter((w) => w && WEAPONS[w.id]).slice(0, MAX_WEAPONS).map((w) => ({
+        id: w.id, level: clamp(Math.floor(num(w.level, 1)), 1, 5), evo: !!w.evo,
+        timer: Math.max(0, num(w.timer, 0.15)), tick: 0, visual: 0,
+      }));
+    } else {
+      p.weapons = [{ id: "plasma", level: 1, evo: false, timer: 0.2, tick: 0, visual: 0 }];
+    }
     p.invuln = Math.max(num(sp.invuln, 0), 0.9);
     p.aim = num(sp.aim, 0);
     p.bob = num(sp.bob, 0);
@@ -996,6 +1873,7 @@
     p.cannonsReady = [];
     p.cannonAim = [];
     p.skin = equippedSkin;
+    applyMetaSync(p);
     fresh.player = p;
 
     fresh.enemies = Array.isArray(d.enemies) ? d.enemies.filter((e) =>
@@ -1019,17 +1897,44 @@
         xp: Math.max(1, num(e.xp, info.xp)),
         color: typeof e.color === "string" ? e.color : info.color,
         shootTimer: Math.max(0, num(e.shootTimer, 0)),
+        // V2.5 : champs des nouveaux ennemis (réinitialisés proprement à la reprise).
+        aimTime: 0, aimAng: 0, windup: 0, lockDX: 0, lockDY: 0,
+        chargeCd: Math.max(0.4, num(e.chargeCd, rand(1.8, 3.0))),
+        auraShow: type === "warden", warded: false,
         flash: 0, wob: num(e.wob, 0), kbX: 0, kbY: 0,
         elite: !!e.elite, tutorial: !!e.tutorial,
-        specialTimer: Math.max(1, num(e.specialTimer, 3.2)), specialWindup: 0,
+        specialTimer: Math.max(0.6, num(e.specialTimer, 3.2)), specialWindup: 0,
         specialKind: Math.max(0, Math.floor(num(e.specialKind, 0))),
+        specialAttack: "", spiralTime: 0, spiralAngle: 0, spiralTick: 0,
+        castTimer: 2.6, casting: 0, fuse: 0, lunge: 0, lungeTimer: 2.4, exploded: false,
+        bossZone: isBoss ? Math.max(0, Math.floor(num(e.bossZone, Math.max(0, Math.floor(num(d.zone, 0)))))) : 0,
+        bossPhase: isBoss ? clamp(Math.floor(num(e.bossPhase, 1)), 1, 4) : 0,
+        bossPhases: isBoss ? (bk === "big" ? 3 : 2) : 0,
+        bossName: isBoss ? bossProfile(num(e.bossZone, 0))[bk] : "",
+        hazardColor: isBoss ? bossProfile(num(e.bossZone, 0)).hazard : "",
+        attackIdx: Math.max(0, Math.floor(num(e.attackIdx, 0))),
         dashTime: 0, dashVX: 0, dashVY: 0,
       };
     }) : [];
     fresh.pickups = Array.isArray(d.pickups) ? d.pickups.filter((c) => c && Number.isFinite(Number(c.x))).map((c) => ({
+      kind: c.kind === "heal" ? "heal" : "coin",
       x: num(c.x, MAP_W / 2), y: num(c.y, MAP_H / 2), vx: num(c.vx, 0), vy: num(c.vy, 0),
       age: Math.max(0, num(c.age, 1)), spin: num(c.spin, 0), value: Math.max(1, Math.floor(num(c.value, 1))),
+      ttl: Math.max(0, num(c.ttl, 0)),
     })) : [];
+    // V2.3 : obstacles de la carte. Une ancienne sauvegarde sans obstacles les régénère à l'identique du biome.
+    fresh.obstacles = Array.isArray(d.obstacles) ? d.obstacles.filter((o) =>
+      o && World.OBSTACLES[o.type] && Number.isFinite(Number(o.x)) && Number.isFinite(Number(o.y)) && Number(o.hp) > 0
+    ).map((o) => {
+      const def = World.OBSTACLES[o.type];
+      return {
+        type: def.id, x: clamp(num(o.x, MAP_W / 2), 30, MAP_W - 30), y: clamp(num(o.y, MAP_H / 2), 30, MAP_H - 30),
+        r: def.r, hp: Math.max(1, num(o.hp, def.hp)), maxHp: Math.max(1, num(o.maxHp, num(o.hp, def.hp))),
+        v: num(o.v, 0), flash: 0,
+      };
+    }) : [];
+    if (!fresh.obstacles.length && !fresh.zoneClear) fresh.obstacles = generateObstacles(fresh.zone, p.x, p.y);
+    fresh.stats = normalizeStats(d.stats);
     if (d.tutorial && d.tutorial.step) {
       tutorial = {
         active: true, step: clamp(Math.floor(num(d.tutorial.step, 1)), 1, 7), moveTime: 0,
@@ -1066,6 +1971,11 @@
   function startNewGame(opts) {
     clearRun();
     resetGame();
+    applyMetaSync(game.player);
+    ensureDaily();
+    // V2.3 : première carte (Prairie) avec ses obstacles.
+    game.obstacles = generateObstacles(0, MAP_W / 2, MAP_H / 2);
+    coinPool = 0;
     keys.clear();
     resetJoysticks();
     hudTimer = 0;
@@ -1118,7 +2028,10 @@
     updateCoinUi();
     updateTutorialUi();
     if (data.screen === "levelup") {
-      const defs = (Array.isArray(data.offers) ? data.offers : []).map((id) => UPGRADES.find((u) => u.id === id)).filter(Boolean);
+      const defs = (Array.isArray(data.offers) ? data.offers : []).map((id) => {
+        const key = typeof id === "string" ? id : id && id.id;
+        return resolveOffer(key);
+      }).filter(Boolean);
       if (game.pendingLevels <= 0) game.pendingLevels = 1;
       if (defs.length) {
         renderLevelUp(defs, data.levelupSub || ("Niveau " + game.level + " · " + biomeFor().name + " — choisissez une amélioration"));
@@ -1143,6 +2056,7 @@
   function returnToMenu() {
     keys.clear();
     resetJoysticks();
+    if (metaDirty) saveMeta();
     state = "start";
     pauseFrom = "playing";
     // Fond du menu stable : on revient toujours sur le thème de la première carte.
@@ -1185,6 +2099,7 @@
       if (state !== "playing" && state !== "levelup" && state !== "victory") return;
       pauseFrom = state;
       saveCurrentRun();
+      if (metaDirty) saveMeta();
       state = "paused";
       keys.clear();
       resetJoysticks();
@@ -1232,6 +2147,8 @@
 
   function renderShop() {
     updateCoinUi();
+    // V2.5 : compteur de collection dans la boutique.
+    if (el.shopTip) el.shopTip.textContent = "Skins possédés : " + ownedSkins.size + " / " + SKINS.length + " · Les ennemis laissent tomber des pièces ◎ (davantage sur les élites et les boss).";
     el.shopItems.innerHTML = "";
     for (const item of SKINS) {
       const owned = ownedSkins.has(item.id);
@@ -1272,7 +2189,7 @@
 
   // ---------- Bestiaire et carte « adversaire » du menu ----------
   const BESTIARY = (() => {
-    const order = ["basic", "fast", "tank", "shooter", "splitter"];
+    const order = ["basic", "fast", "explosive", "tank", "sniper", "shooter", "parasite", "warden", "splitter", "charger", "summoner", "burst"];
     const list = order.map((id) => Object.assign({ id }, ENEMY_TYPES[id]));
     for (const kind of ["mini", "big"]) {
       const b = BOSS_INFO[kind];
@@ -1310,12 +2227,16 @@
     if (!bestiaryById[id] || discovered.has(id)) return false;
     discovered.add(id);
     saveDiscovered();
+    // V2.2 : récompense de découverte (une seule fois par adversaire).
+    grantWallet(5);
+    showToast("NOUVEAU RIVAL · " + bestiaryById[id].name + " · +5 ◎");
+    checkMissions();
     return true;
   }
 
   loadDiscovered();
 
-  const rivalOrder = ["basic", "fast", "tank", "shooter", "splitter", "boss-mini", "boss-big"];
+  const rivalOrder = ["basic", "fast", "explosive", "tank", "sniper", "shooter", "parasite", "warden", "splitter", "charger", "summoner", "burst", "boss-mini", "boss-big"];
   let rivalIndex = 0;
   let rivalAt = 0;
   let bestiaFrom = "start";
@@ -1350,6 +2271,8 @@
       card.classList.toggle("boss", !!info.boss && known);
       card.classList.toggle("locked", !known);
     }
+    // Aperçu dessiné à la demande (plus de redessin inutile à chaque image).
+    if (state === "start") drawRival(performance.now());
   }
 
   function shiftRival(dir) {
@@ -1456,7 +2379,7 @@
   }
 
   // ---------- Aide, didacticiel interactif et menu ----------
-  const RARITY = { speed: "common", damage: "common", hp: "common", cadence: "rare", shots: "rare", cannon: "rare", aoe: "epic", thorns: "epic", bomb: "epic", leech: "legend", regen: "legend" };
+  const RARITY = { speed: "common", damage: "common", hp: "common", cadence: "common", range: "common", shots: "rare", crit: "rare", regen: "rare", cannon: "epic", aoe: "epic", thorns: "epic", bomb: "epic", shield: "epic", leech: "legend", rage: "legend", aegis: "legend" };
   const TUT_STEPS = [1, 2, 4, 6, 7]; // 3 = écran de niveau, 5 = attente d'une pièce
   let howtoFrom = "start";
   let tutorial = null;
@@ -1474,10 +2397,15 @@
     try { localStorage.setItem(TUTORIAL_KEY, "1"); } catch (e) { /* rien */ }
   }
 
-  function openHowto(fromSettings) {
-    if (fromSettings) {
+  // V2.4 : l'aide s'ouvre aussi depuis la pause (bouton AIDE) et se referme sur l'écran d'origine.
+  // from : false / "start" (menu), true / "settings" (réglages), "pause" (partie en pause).
+  function openHowto(from) {
+    if (from === true || from === "settings") {
       if (state !== "settings" && state !== "start") return;
       howtoFrom = state === "settings" ? "settings" : "start";
+    } else if (from === "pause") {
+      if (state !== "paused") return;
+      howtoFrom = "pause";
     } else {
       if (state !== "start") return;
       howtoFrom = "start";
@@ -1486,15 +2414,24 @@
     keys.clear();
     resetJoysticks();
     if (el.howtoList) el.howtoList.innerHTML = controlsHtml(touchMode);
+    // Le didacticiel ne se lance que depuis le menu (pas depuis la pause : la partie serait perdue).
+    const hideTut = howtoFrom === "pause" || (howtoFrom === "settings" && settingsFrom === "pause");
+    if (el.btnHowtoTutorial) el.btnHowtoTutorial.classList.toggle("hidden", hideTut);
     showScreen("howto");
   }
 
   function closeHowto() {
     if (state !== "howto") return;
-    try { localStorage.setItem(CONTROLS_KEY, "1"); } catch (e) { /* rien */ }
+    // Seul le guide ouvert depuis le menu vaut « contrôles vus » au premier lancement.
+    if (howtoFrom === "start") {
+      try { localStorage.setItem(CONTROLS_KEY, "1"); } catch (e) { /* rien */ }
+    }
     if (howtoFrom === "settings") {
       state = "settings";
       showScreen("settings");
+    } else if (howtoFrom === "pause") {
+      state = "paused";
+      showScreen("pause");
     } else {
       state = "start";
       showScreen("start");
@@ -1648,7 +2585,7 @@
     for (const u of list) {
       const lvl = ups[u.id] || 0;
       const card = document.createElement("div");
-      card.className = "deck-card rarity-" + (RARITY[u.id] || "common") + (lvl > 0 ? "" : " empty");
+      card.className = "deck-card rarity-" + (u.rarity || RARITY[u.id] || "common") + (lvl > 0 ? "" : " empty");
       card.innerHTML = `<span class="deck-ico">${u.icon}</span><span class="deck-name">${u.name}</span><span class="deck-lvl">Niv. ${lvl}</span>`;
       el.menuDeck.appendChild(card);
     }
@@ -1683,6 +2620,62 @@
     }
   }
 
+  // ---------- V2.4 : statistiques détaillées de fin de partie et conseils ----------
+  function fmtNum(n) {
+    n = Math.max(0, Math.round(Number(n) || 0));
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  }
+
+  const RUN_TIPS = [
+    "Bougez sans arrêt : les ennemis visent votre position, pas votre trajectoire.",
+    "Brisez les obstacles : ils lâchent des pièces, parfois un soin ou une explosion.",
+    "Les fleurs de vie de la Prairie rendent des PV : marchez dessus.",
+    "Les zones annoncées au sol (météores, éclairs, geysers) s'activent après un court délai : quittez-les.",
+    "Vaincre un boss donne une SURCHARGE (+25 % dégâts et cadence) : gardez une arme prête.",
+    "Les pièces ◎ se dépensent dans Boutique (skins) et Progression (compétences permanentes).",
+    "Une arme de plus vaut souvent mieux qu'un petit bonus : visez deux ou trois armes.",
+    "Les élites et les boss donnent plus de pièces : ne les fuyez pas.",
+  ];
+
+  // Conseil contextuel : les deux premières règles parlent de la partie qui vient de finir.
+  function pickRunTip(st) {
+    if (game.time < 45) return "Survivre 45 secondes débloque plus de marge : restez en mouvement et ramassez l'XP au sol.";
+    if (st && st.obstaclesBroken === 0 && game.time > 90) return RUN_TIPS[1];
+    if (game.zone === 0 && game.level < 6) return "Dès le niveau 6, des événements aléatoires (météores, tempêtes, bonus) s'ajoutent aux vagues.";
+    const idx = (Math.floor(game.kills + game.time) + (meta.life.runs || 0)) % RUN_TIPS.length;
+    return RUN_TIPS[idx];
+  }
+
+  function weaponBarsHtml(weaponDmg) {
+    let total = 0;
+    for (const k in weaponDmg) total += Math.max(0, weaponDmg[k] || 0);
+    if (total <= 0) return "";
+    let html = '<div class="ov-weapons">';
+    for (const k in weaponDmg) {
+      const d = Math.max(0, weaponDmg[k] || 0);
+      const pct = (d / total) * 100;
+      const nm = WEAPONS[k] ? WEAPONS[k].short : k.toUpperCase();
+      html += `<div class="ov-weapon-row"><span class="ov-wname">${nm}</span><span class="ov-bar"><span class="ov-fill" style="width:${pct.toFixed(1)}%"></span></span><span class="ov-wval">${fmtNum(d)}</span></div>`;
+    }
+    return html + "</div>";
+  }
+
+  function renderOverDetail(st) {
+    if (!el.overDetail) return;
+    const items = [
+      ["DÉGÂTS INFLIGÉS", fmtNum(st.dmgDealt)],
+      ["DÉGÂTS SUBIS", fmtNum(st.dmgTaken)],
+      ["ESQUIVES", fmtNum(st.dodges)],
+      ["OBSTACLES BRISÉS", fmtNum(st.obstaclesBroken)],
+      ["ÉVÉNEMENTS", fmtNum(st.eventsSeen)],
+      ["BONUS RAMASSÉS", fmtNum(st.bonusTaken)],
+    ];
+    let html = '<div class="ov-grid">' + items.map((it) => `<div class="ov-item"><span class="ov-label">${it[0]}</span><span class="ov-val">${it[1]}</span></div>`).join("") + "</div>";
+    html += weaponBarsHtml(st.weaponDmg);
+    el.overDetail.innerHTML = html;
+    if (el.overTip) el.overTip.textContent = "ASTUCE · " + pickRunTip(st);
+  }
+
   function gameOver() {
     state = "over";
     clearRun();
@@ -1692,15 +2685,32 @@
     game.pickups.length = 0;
     const t = game.time;
     const isBest = t > best;
+    let recordBonus = 0;
     if (isBest) {
       best = t;
       saveBest(Math.floor(t * 10) / 10);
+      recordBonus = 15;
     }
+    // V2.2 : compteurs de toujours et du jour, puis récompense de record.
+    ensureDaily();
+    // V2.4 : statistiques de carrière (parties terminées, dégâts cumulés).
+    const st = game.stats || makeStats();
+    meta.life.runs = (meta.life.runs || 0) + 1;
+    meta.life.dmgDealt = (meta.life.dmgDealt || 0) + Math.max(0, st.dmgDealt || 0);
+    meta.life.dmgTaken = (meta.life.dmgTaken || 0) + Math.max(0, st.dmgTaken || 0);
+    if (t > meta.life.bestTime) meta.life.bestTime = t;
+    if (t > meta.daily.prog.bestTime) meta.daily.prog.bestTime = t;
+    if (game.level > meta.daily.prog.bestLevel) meta.daily.prog.bestLevel = game.level;
+    if (recordBonus) grantWallet(recordBonus);
+    metaDirty = true;
+    checkMissions();
+    saveMeta();
     el.overTime.textContent = fmtTime(t);
     el.overLevel.textContent = String(game.level);
     el.overKills.textContent = String(game.kills);
     el.overCoins.textContent = "Pièces gagnées : ◎ " + game.coins;
-    el.overBest.textContent = "Meilleur temps : " + fmtTime(best) + (isBest ? "  ★ NOUVEAU RECORD" : "");
+    el.overBest.textContent = "Meilleur temps : " + fmtTime(best) + (isBest ? "  ★ NOUVEAU RECORD · +" + recordBonus + " ◎" : "");
+    renderOverDetail(st);
     el.bestStart.textContent = fmtTime(best);
     updateCoinUi();
     el.bossHud.classList.add("hidden");
@@ -1714,17 +2724,19 @@
   let levelupAt = 0;
 
   function addXp(value) {
-    game.xp += value;
+    game.xp += value * (1 + fx.xp);
     while (game.xp >= game.xpNext) {
       game.xp -= game.xpNext;
-            game.level++;
+      game.level++;
       game.pendingLevels++;
       noteBestLevel(game.level);
+      ensureDaily();
+      if (game.level > meta.daily.prog.bestLevel) meta.daily.prog.bestLevel = game.level;
+      metaDirty = true;
       // Courbe d'XP nettement plus lente : moins d'écrans de niveau à la suite.
-
       game.xpNext = Math.round(18 + game.level * 5 + game.level * game.level * 0.35);
-      // Petit soin à chaque niveau pour garder les débuts de partie simples.
-      game.player.hp = Math.min(game.player.maxHp, game.player.hp + 8);
+      // Petit soin à chaque niveau (+ bonus de la compétence Soin de niveau).
+      game.player.hp = Math.min(game.player.maxHp, game.player.hp + 8 + fx.levelHeal);
       // Mini-boss au niveau 5, gros boss au niveau 10 : il apparaît après le choix d'amélioration.
       // Pendant la fin de map (zoneClear), les paliers suivants sont rattrapés à la nouvelle map.
       if (!game.zoneClear && game.level >= game.nextBossLevel) {
@@ -1745,13 +2757,12 @@
         openLevelUp();
       }
     }
+    checkMissions();
   }
 
   function openLevelUp() {
     const p = game.player;
-    let pool = UPGRADES.filter((u) => p.up[u.id] < u.max);
-    if (!pool.length) pool = UPGRADES.slice();
-    const offers = shuffle(pool).slice(0, 3);
+    const offers = pickOffers(p, 3);
     const notice = game.bossNotice === "big" ? "UN GROS BOSS ARRIVE ! — " :
       game.bossNotice === "mini" ? "UN MINI-BOSS ARRIVE ! — " : "";
     game.bossNotice = "";
@@ -1777,14 +2788,21 @@
     el.levelupSub.textContent = sub;
     game.offers.forEach((u, i) => {
       const lvl = p.up[u.id] || 0;
+      const rarity = u.rarity || RARITY[u.id] || "common";
       const card = document.createElement("button");
       card.type = "button";
-      card.className = "upgrade-card";
+      card.className = "upgrade-card rarity-" + rarity;
+      const foot = u.weaponNew ? `${i + 1} · ${u.tag}`
+        : u.weaponUp ? `${i + 1} · ${u.tag} · Niv. ${Math.min(lvl + 1, 5)}/5`
+        : u.evo ? `${i + 1} · ${u.tag}`
+        : u.id === "heal" ? `${i + 1}`
+        : `${i + 1} · Niv. ${Math.min(lvl + 1, u.max)}/${u.max}`;
       card.innerHTML =
+        `<span class="upgrade-rarity">${RARITY_LABEL[rarity] || "COMMUNE"}${u.tag && u.tag !== "ARME" ? " · " + u.tag : ""}</span>` +
         `<span class="upgrade-icon">${u.icon}</span>` +
         `<span class="upgrade-name">${u.name}</span>` +
         `<span class="upgrade-desc">${u.desc}</span>` +
-        `<span class="upgrade-key">${i + 1} · Niv. ${Math.min(lvl + 1, u.max)}/${u.max}</span>`;
+        `<span class="upgrade-key">${foot}</span>`;
       card.addEventListener("click", () => chooseUpgrade(i));
       el.upgrades.appendChild(card);
     });
@@ -1798,8 +2816,27 @@
     if (performance.now() - levelupAt < 250) return;
     const u = game.offers[index];
     if (!u) return;
-    u.apply(game.player);
-    game.player.up[u.id] = (game.player.up[u.id] || 0) + 1;
+    const pl = game.player;
+    if (u.weaponNew) {
+      pl.weapons.push({ id: u.weaponNew, level: 1, evo: false, timer: 0.25, tick: 0, visual: 0 });
+    } else if (u.weaponUp) {
+      const w = pl.weapons.find((x) => x.id === u.weaponUp);
+      if (w) w.level = Math.min(5, w.level + 1);
+    } else if (u.evo) {
+      const w = pl.weapons.find((x) => x.id === u.evo);
+      if (w) { w.evo = true; w.level = 5; }
+      game.flash = Math.max(game.flash, 0.35);
+      game.rings.push({ x: pl.x, y: pl.y, maxR: 190, life: 0.5, max: 0.5, color: "#ffd24a" });
+      audio.sfx("evolve");
+      ensureDaily();
+      meta.life.evos++;
+      meta.daily.prog.evos++;
+      metaDirty = true;
+      checkMissions();
+    } else if (u.apply) {
+      u.apply(pl);
+    }
+    if (u.id !== "heal") pl.up[u.id] = (pl.up[u.id] || 0) + 1;
     audio.sfx("upgrade");
     game.pendingLevels--;
     if (game.pendingLevels > 0) {
@@ -1811,7 +2848,13 @@
     keys.clear();
     showScreen(null);
     updateHud();
-    showBanner("NIVEAU " + game.level + " · " + biomeFor().name);
+    let lvlMsg = "NIVEAU " + game.level + " · " + biomeFor().name;
+    if (u.weaponNew) lvlMsg = "NOUVELLE ARME · " + WEAPONS[u.weaponNew].name + " — " + lvlMsg;
+    else if (u.weaponUp) {
+      const wu = pl.weapons.find((x) => x.id === u.weaponUp);
+      lvlMsg = WEAPONS[u.weaponUp].short + " NIV. " + (wu ? wu.level : 1) + " — " + lvlMsg;
+    } else if (u.evo) lvlMsg = "ÉVOLUTION · " + WEAPONS[u.evo].evo.name + " ! — " + lvlMsg;
+    showBanner(lvlMsg, (u.weaponNew || u.evo) ? "good" : undefined);
     if (tutorial && tutorial.active && tutorial.step === 3) tutSetStep(4);
     // Les boss prévus (mini-boss au niveau 5, gros boss au niveau 10) arrivent après le choix.
     // Pendant la fin de map, ils attendent la nouvelle carte (sinon ils bloqueraient le changement).
@@ -1847,10 +2890,10 @@
     return { x: bestX, y: bestY };
   }
 
-  function aliveShooters() {
+  function aliveCount(type) {
     let n = 0;
     for (const e of game.enemies) {
-      if (!e.dead && e.type === "shooter") n++;
+      if (!e.dead && e.type === type) n++;
     }
     return n;
   }
@@ -1881,8 +2924,15 @@
 
   function spawnEnemyAt(type, x, y, opts) {
     if (game.enemies.length >= MAX_ENEMIES) return null;
-    // Trop de Cracheurs vivants : on envoie un Rampeur à la place.
-    if (type === "shooter" && aliveShooters() >= MAX_SHOOTERS) type = "basic";
+    // Limites par type : on remplace par un ennemi de base quand le quota est atteint.
+    if (type === "shooter" && aliveCount("shooter") >= MAX_SHOOTERS) type = "basic";
+    if (type === "summoner" && aliveCount("summoner") >= 2) type = "basic";
+    if (type === "explosive" && aliveCount("explosive") >= 14) type = "tank";
+    // V2.5 : limites des nouveaux ennemis vivants en même temps.
+    if (type === "sniper" && aliveCount("sniper") >= 3) type = "basic";
+    if (type === "warden" && aliveCount("warden") >= 2) type = "basic";
+    if (type === "charger" && aliveCount("charger") >= 3) type = "basic";
+    if (type === "burst" && aliveCount("burst") >= 4) type = "basic";
     discover(type);
     const t = ENEMY_TYPES[type];
     const sc = enemyScale();
@@ -1896,9 +2946,15 @@
       speed: t.speed * sc.sp * (elite ? 1.12 : 1),
       xp: t.xp * (elite ? 2 : 1),
       color: elite ? "#ffd24a" : t.color, boss: false, elite,
-      shootTimer: type === "shooter" ? rand(1.0, 2.0) : 0,
+      shootTimer: type === "shooter" ? rand(1.0, 2.0) : type === "sniper" ? rand(1.8, 3.0) : 0,
+      // V2.5 : état des nouveaux ennemis (Œil, Porteur, Bélier).
+      aimTime: 0, aimAng: 0, auraShow: type === "warden", warded: false,
+      chargeCd: type === "charger" ? rand(1.8, 3.0) : 0, windup: 0, lockDX: 0, lockDY: 0, dashTime: 0, dashVX: 0, dashVY: 0,
       flash: 0, wob: rand(0, TAU), kbX: 0, kbY: 0,
       chargeTime: opts && opts.charge ? 1.9 : 0,
+      fuse: 0, exploded: false,
+      castTimer: type === "summoner" ? rand(2.4, 3.4) : 0, casting: 0,
+      lunge: 0, lungeTimer: type === "parasite" ? rand(1.8, 3.2) : 0,
     };
     game.enemies.push(e);
     return e;
@@ -1915,60 +2971,238 @@
     game.bossCount++;
     const info = BOSS_INFO[kind] || BOSS_INFO.big;
     const isBig = kind === "big";
-    discover("boss-" + (isBig ? "big" : "mini"));
+    const bk = isBig ? "big" : "mini";
+    const zone = ((game.zone % Biomes.count) + Biomes.count) % Biomes.count;
+    const prof = bossProfile(zone);
+    discover("boss-" + bk);
     const p = spawnPoint();
     const sc = enemyScale();
-    const hp = info.hp * sc.hp * 0.9;
+    const hp = info.hp * sc.hp * (isBig ? 1 : 0.9);
+    const name = prof[bk];
     game.enemies.push({
-      type: "boss", bossKind: isBig ? "big" : "mini", num: game.bossCount, x: p.x, y: p.y, r: info.r,
+      type: "boss", bossKind: bk, bossZone: zone, bossName: name, hazardColor: prof.hazard,
+      bossPhase: 1, bossPhases: isBig ? 3 : 2, attackIdx: 0,
+      num: game.bossCount, x: p.x, y: p.y, r: info.r * (isBig ? 1 : 0.92),
       hp, maxHp: hp,
       dmg: Math.max(2, Math.round(info.dmg * sc.dmgMul + sc.dmgAdd)),
       speed: info.speed * Math.min(1.5, sc.sp),
-      xp: info.xp + (isBig ? 8 : 4) * game.zone, color: info.color, boss: true,
+      xp: info.xp + (isBig ? 8 : 4) * game.zone, color: isBig ? prof.cBig : prof.cMini, boss: true,
       flash: 0, wob: 0, kbX: 0, kbY: 0,
-      specialTimer: 3.2, specialWindup: 0, specialKind: 0, dashTime: 0, dashVX: 0, dashVY: 0,
+      specialTimer: 2.6, specialWindup: 0, specialKind: 0, specialAttack: "",
+      spiralTime: 0, spiralAngle: 0, spiralTick: 0, dashTime: 0, dashVX: 0, dashVY: 0,
     });
     game.flash = isBig ? 0.8 : 0.5;
     game.shake = isBig ? 14 : 8;
     audio.sfx("boss");
-    showBanner(isBig ? "GROS BOSS !" : "MINI-BOSS !", "boss");
+    showBanner((isBig ? "GROS BOSS" : "MINI-BOSS") + " · " + name + " !", "boss");
   }
 
-  // Attaques spéciales des boss : nova d'acide, ruée, renforts (gros boss).
+  // ---------- V2.1 : attaques des boss à phases et zones dangereuses ----------
+  function bossAttackPool(e) {
+    const prof = bossProfile(e.bossZone || 0);
+    const unlocked = Math.min(prof.attacks.length, 1 + (e.bossPhase || 1));
+    return prof.attacks.slice(0, unlocked);
+  }
+
+  function bossPickAttack(e) {
+    const pool = bossAttackPool(e);
+    const pick = pool[(e.attackIdx || 0) % pool.length];
+    e.attackIdx = (e.attackIdx || 0) + 1;
+    return pick;
+  }
+
+  // Zone dangereuse : explosion annoncée (burst) ou flaque qui dure (field).
+  function spawnHazard(x, y, r, delay, kind, dmg, color, life, lava) {
+    if (game.hazards.length > 26) return;
+    game.hazards.push({
+      x: clamp(x, 20, MAP_W - 20), y: clamp(y, 20, MAP_H - 20), r, delay, maxDelay: delay,
+      kind, dmg, color: color || "#ff5a1f", life: life || 0, maxLife: life || 0, tick: 0, lava: !!lava,
+    });
+  }
+
   function bossCastSpecial(e, p) {
+    const atk = e.specialAttack || "nova";
     const big = e.bossKind === "big";
-    e.specialKind = (e.specialKind || 0) + 1;
-    const k = e.specialKind % (big ? 3 : 2);
-    const ang0 = Math.atan2(p.y - e.y, p.x - e.x);
-    if (k === 1) {
-      const n = big ? 14 : 8;
+    const prof = bossProfile(e.bossZone || 0);
+    const phase = e.bossPhase || 1;
+    if (atk === "nova") {
+      const n = (big ? 12 : 8) + phase * 2;
+      const off = rand(0, TAU);
       for (let i = 0; i < n; i++) {
-        const a = ang0 + (i / n) * TAU;
+        const a = off + (i / n) * TAU;
         game.ebullets.push({
           x: e.x + Math.cos(a) * (e.r + 6), y: e.y + Math.sin(a) * (e.r + 6),
-          vx: Math.cos(a) * 200, vy: Math.sin(a) * 200,
-          r: 6.5, dmg: Math.max(4, Math.round(e.dmg * 0.55)), life: 4.2, wob: rand(0, TAU), boss: true,
+          vx: Math.cos(a) * 205, vy: Math.sin(a) * 205,
+          r: 6.5, dmg: Math.max(4, Math.round(e.dmg * 0.5)), life: 4.2, wob: rand(0, TAU), boss: true,
         });
       }
-      game.rings.push({ x: e.x, y: e.y, maxR: e.r * 3, life: 0.35, max: 0.35 });
+      game.rings.push({ x: e.x, y: e.y, maxR: e.r * 3, life: 0.35, max: 0.35, color: e.color });
       audio.sfx("explode");
-    } else if (k === 2) {
+    } else if (atk === "dash") {
       const d = Math.hypot(p.x - e.x, p.y - e.y) || 1;
       e.dashVX = (p.x - e.x) / d;
       e.dashVY = (p.y - e.y) / d;
-      e.dashTime = 0.9;
+      e.dashTime = 0.9 + phase * 0.08;
       e.flash = 0.2;
       audio.sfx("boss");
-    } else {
-      const n = 4 + Math.min(4, game.zone * 2);
+    } else if (atk === "summons") {
+      const n = 3 + Math.min(3, phase + Math.floor(game.zone / 2));
+      const z = e.bossZone || 0;
       for (let i = 0; i < n; i++) {
         const a = (i / n) * TAU + rand(-0.3, 0.3);
-        const x = clamp(e.x + Math.cos(a) * (e.r + 40), 30, MAP_W - 30);
-        const y = clamp(e.y + Math.sin(a) * (e.r + 40), 30, MAP_H - 30);
-        spawnEnemyAt(Math.random() < 0.5 ? "fast" : "basic", x, y, { noElite: true });
+        const x = clamp(e.x + Math.cos(a) * (e.r + 44), 30, MAP_W - 30);
+        const y = clamp(e.y + Math.sin(a) * (e.r + 44), 30, MAP_H - 30);
+        const mob = z === 3 ? (Math.random() < 0.5 ? "parasite" : "fast")
+          : z === 5 ? (Math.random() < 0.4 ? "explosive" : "fast")
+          : (Math.random() < 0.5 ? "fast" : "basic");
+        spawnEnemyAt(mob, x, y, { noElite: true });
       }
       showBanner("RENFORTS !", "boss");
+      audio.sfx("summon");
+    } else if (atk === "zones") {
+      // Explosions annoncées autour du joueur + flaques persistantes du biome.
+      const count = 2 + phase + (big ? 1 : 0);
+      for (let i = 0; i < count; i++) {
+        const a = rand(0, TAU), rad = i === 0 ? 0 : rand(60, 190);
+        spawnHazard(p.x + Math.cos(a) * rad, p.y + Math.sin(a) * rad, big ? 74 : 62, 0.95, "burst", Math.max(5, Math.round(e.dmg * 0.95)), prof.hazard);
+      }
+      for (let i = 0; i < (big ? 2 : 1); i++) {
+        const t = 0.35 + i * 0.3;
+        spawnHazard(e.x + (p.x - e.x) * t + rand(-40, 40), e.y + (p.y - e.y) * t + rand(-40, 40), 62, 0.5, "field", Math.max(3, Math.round(e.dmg * 0.35)), prof.hazard, 3.6);
+      }
+      game.rings.push({ x: e.x, y: e.y, maxR: e.r * 2.6, life: 0.4, max: 0.4, color: prof.hazard });
+      audio.sfx("hazard");
+    } else if (atk === "rain") {
+      // Pluie de météorites : plusieurs cercles d'alerte autour du joueur.
+      const count = 4 + phase + (big ? 2 : 0);
+      for (let i = 0; i < count; i++) {
+        const a = rand(0, TAU), rad = i === 0 ? 30 : rand(40, 230);
+        spawnHazard(p.x + Math.cos(a) * rad, p.y + Math.sin(a) * rad, big ? 56 : 48, 0.9 + i * 0.12, "burst", Math.max(5, Math.round(e.dmg * 0.85)), prof.hazard);
+      }
+      audio.sfx("hazard");
+    } else if (atk === "spiral") {
+      // Barrage en spirale pendant 1,8 s.
+      e.spiralTime = 1.8;
+      e.spiralAngle = rand(0, TAU);
+      e.spiralTick = 0;
+      e.flash = 0.2;
       audio.sfx("boss");
+    }
+  }
+
+  // V2.3 : zones dangereuses de plusieurs types.
+  //  burst = explosion annoncée puis immédiate (blesse joueur et ennemis, hors boss)
+  //  bolt  = éclair annoncé puis immédiat ; field = flaque persistante ; rad = zone radioactive
+  //  (blesse joueur ET ennemis toutes les 0,5 s) ; slow = sables mouvants (ralentit le joueur).
+  function updateHazards(dt) {
+    const list = game.hazards;
+    if (!list.length) return;
+    const p = game.player;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const h = list[i];
+      // ---- Phase d'annonce (délai avant déclenchement) ----
+      if (h.delay > 0) {
+        h.delay -= dt;
+        if (h.delay > 0) continue;
+        if (h.kind === "burst" || h.kind === "bolt") {
+          if (h.kind === "bolt") {
+            const rr = h.r + p.r * 0.2;
+            if (dist2(p.x, p.y, h.x, h.y) < rr * rr) {
+              if (hurtPlayer(h.dmg)) return;
+            }
+            // Éclair visuel : trait venu du ciel + onde au sol.
+            game.beams.push({ pts: arcPoints(h.x + rand(-24, 24), h.y - 230, h.x, h.y), life: 0.2, max: 0.2, color: h.color, width: 3.5 });
+            game.rings.push({ x: h.x, y: h.y, maxR: h.r, life: 0.22, max: 0.22, color: h.color });
+            burst(h.x, h.y, "#f2ffff", 5, 190);
+            if (Math.random() < 0.5) audio.sfx("thunder");
+            if (game.shake < 3) game.shake = 3;
+          } else {
+            const rr = h.r + p.r * 0.4;
+            if (dist2(p.x, p.y, h.x, h.y) < rr * rr) {
+              if (hurtPlayer(h.dmg)) return;
+            }
+            const enemies = game.enemies;
+            for (let j = 0; j < enemies.length; j++) {
+              const e = enemies[j];
+              if (e.dead || e.boss) continue;
+              const er = h.r + e.r * 0.5;
+              if (dist2(h.x, h.y, e.x, e.y) < er * er) damageEnemy(e, h.dmg * 0.75, h.x, h.y, false, "hazard");
+            }
+            burst(h.x, h.y, h.color, 12, 250);
+            game.rings.push({ x: h.x, y: h.y, maxR: h.r, life: 0.3, max: 0.3, color: h.color });
+            if (game.shake < 4) game.shake = 4;
+            audio.sfx("explode");
+          }
+          // Geyser de lave : laisse une flaque persistante après l'explosion.
+          if (h.kind === "burst" && h.lava) {
+            list[i] = {
+              x: h.x, y: h.y, r: h.r * 0.8, delay: 0, maxDelay: 0, kind: "field",
+              dmg: h.dmg * 0.45, color: "#ff7a2a", life: 3.2, maxLife: 3.2, tick: 0, lava: false,
+            };
+            continue;
+          }
+          list[i] = list[list.length - 1];
+          list.pop();
+          continue;
+        }
+        if (h.kind === "field" || h.kind === "rad" || h.kind === "slow") {
+          h.tick = 0;
+          audio.sfx(h.kind === "slow" ? "sap" : "hazard");
+          continue;
+        }
+        list[i] = list[list.length - 1];
+        list.pop();
+        continue;
+      }
+
+      // ---- Phase active ----
+      if (h.kind === "field") {
+        h.life -= dt;
+        h.tick -= dt;
+        const rr = h.r + p.r * 0.3;
+        if (h.tick <= 0 && dist2(p.x, p.y, h.x, h.y) < rr * rr) {
+          h.tick = 0.45;
+          if (hurtPlayer(h.dmg)) return;
+        }
+        if (h.life <= 0) {
+          list[i] = list[list.length - 1];
+          list.pop();
+        }
+      } else if (h.kind === "rad") {
+        h.life -= dt;
+        h.tick -= dt;
+        if (h.tick <= 0) {
+          h.tick = 0.5;
+          const rr = h.r + p.r * 0.2;
+          const hitPlayer = dist2(p.x, p.y, h.x, h.y) < rr * rr;
+          const enemies = game.enemies;
+          for (let j = 0; j < enemies.length; j++) {
+            const e = enemies[j];
+            if (e.dead || e.boss) continue;
+            const er = h.r + e.r * 0.4;
+            if (dist2(h.x, h.y, e.x, e.y) < er * er) damageEnemy(e, h.dmg, h.x, h.y, false, "hazard");
+          }
+          if (hitPlayer) {
+            if (hurtPlayer(h.dmg)) return;
+          }
+        }
+        if (h.life <= 0) {
+          list[i] = list[list.length - 1];
+          list.pop();
+        }
+      } else if (h.kind === "slow") {
+        // Sables mouvants : le joueur est ralenti tant qu'il reste dans la zone.
+        h.life -= dt;
+        const rr = h.r + p.r * 0.2;
+        if (dist2(p.x, p.y, h.x, h.y) < rr * rr) p.slow = Math.max(p.slow || 0, 0.3);
+        if (h.life <= 0) {
+          list[i] = list[list.length - 1];
+          list.pop();
+        }
+      } else {
+        list[i] = list[list.length - 1];
+        list.pop();
+      }
     }
   }
 
@@ -1979,10 +3213,148 @@
     return false;
   }
 
-  // Événements de fin de partie : encerclement ou charge.
+  // ---------- V2.3 : événements aléatoires et mécaniques de biome ----------
+  const EVENT_BASE = { encircle: 16, charge: 10, meteors: 15, radioactive: 11, storm: 13, miniboss: 9, bonus: 13 };
+  const BONUS_TITLES = { fury: "FUREUR", speed: "VITESSE", gold: "RUÉE D'OR", shield: "BOUCLIER" };
+
+  function bonusActive(kind) {
+    return game.bonusTime > 0 && game.bonusKind === kind;
+  }
+
+  // Tire un événement au sort : pondéré par les affinités du biome, sans répéter
+  // deux fois de suite un même événement marquant.
+  function pickEvent(zone) {
+    const rules = World.biomeRules(zone);
+    const weights = {};
+    let total = 0;
+    for (const k in EVENT_BASE) {
+      if (k === game.lastEvent && k !== "encircle" && k !== "charge") continue;
+      let w = EVENT_BASE[k] * ((rules.events && rules.events[k]) || 1);
+      if (k === "miniboss" && game.level < 8) w = 0;
+      if (w > 0) { weights[k] = w; total += w; }
+    }
+    let roll = Math.random() * total;
+    for (const k in weights) {
+      roll -= weights[k];
+      if (roll <= 0) { game.lastEvent = k; return k; }
+    }
+    game.lastEvent = "encircle";
+    return "encircle";
+  }
+
+  // Mécanique propre au biome : prairie = fleurs de vie, plage = sables mouvants,
+  // carrière = éboulement, forêt = spores toxiques, neige = rafale, volcan = geysers de lave.
+  function triggerBiomeMechanic(zone, p) {
+    const z = ((zone % Biomes.count) + Biomes.count) % Biomes.count;
+    const rules = World.biomeRules(z);
+    const lvl = game.level;
+    if (game.stats) game.stats.biomeUses++;
+    // Point d'apparition autour du joueur, ni collé à lui ni dans un obstacle.
+    const pick = () => {
+      let best = null;
+      for (let tries = 0; tries < 10; tries++) {
+        const a = rand(0, TAU), rad = rand(90, 300);
+        const x = clamp(p.x + Math.cos(a) * rad, 60, MAP_W - 60);
+        const y = clamp(p.y + Math.sin(a) * rad, 60, MAP_H - 60);
+        best = { x, y };
+        if (dist2(x, y, p.x, p.y) <= 70 * 70) continue;
+        let blocked = false;
+        for (let i = 0; i < game.obstacles.length; i++) {
+          const o = game.obstacles[i];
+          if (o.hp > 0 && dist2(x, y, o.x, o.y) < (o.r + 30) * (o.r + 30)) { blocked = true; break; }
+        }
+        if (!blocked) break;
+      }
+      return best;
+    };
+    if (z === 0) {
+      // PRAIRIE : deux fleurs de vie (soin en marchant dessus).
+      for (let i = 0; i < 2; i++) {
+        const a = rand(0, TAU), rad = rand(60, 170);
+        spawnHeal(p.x + Math.cos(a) * rad, p.y + Math.sin(a) * rad, 14);
+      }
+      showToast(rules.mechanic + " · +14 PV par fleur");
+    } else if (z === 1) {
+      // PLAGE : sables mouvants qui ralentissent.
+      for (let i = 0; i < 2; i++) {
+        const pos = pick();
+        spawnHazard(pos.x, pos.y, 64, 0.7, "slow", 0, "#e0b25a", 5.5);
+      }
+      showToast(rules.mechanic + " · ralentissement");
+      audio.sfx("sap");
+    } else if (z === 2) {
+      // CARRIÈRE : éboulement (chutes de pierres annoncées).
+      const n = 3 + Math.min(3, Math.floor(z / 3));
+      const dmg = Math.max(6, Math.round(9 + z * 1.3 + lvl * 0.25));
+      for (let i = 0; i < n; i++) {
+        const pos = pick();
+        spawnHazard(pos.x, pos.y, 58, 0.95 + i * 0.15, "burst", dmg, "#d8c9a8");
+      }
+      showToast(rules.mechanic + " · chutes de pierres");
+      audio.sfx("hazard");
+    } else if (z === 3) {
+      // FORÊT : spores toxiques (nuage persistant qui blesse joueur et ennemis).
+      const dmg = Math.max(2, Math.round(3 + zone * 0.35 + lvl * 0.08));
+      for (let i = 0; i < 2; i++) {
+        const pos = pick();
+        spawnHazard(pos.x, pos.y, 74, 0.8, "rad", dmg, "#9dff3a", 5.5);
+      }
+      showToast(rules.mechanic + " · nuages toxiques");
+      audio.sfx("hazard");
+    } else if (z === 4) {
+      // NEIGE : rafale de neige, le joueur est ralenti quelques secondes.
+      game.gale = 4.5;
+      for (let i = 0; i < 18; i++) {
+        if (game.particles.length >= MAX_PARTICLES) break;
+        const a = rand(0, TAU), rr = rand(40, 260);
+        game.particles.push({
+          x: p.x + Math.cos(a) * rr, y: p.y + Math.sin(a) * rr,
+          vx: -120 + rand(-40, 40), vy: rand(60, 130),
+          life: rand(0.5, 0.9), max: 0.9, color: "#eaf7ff", size: rand(1.6, 3),
+        });
+      }
+      showToast(rules.mechanic + " · vitesse -22 % pendant 4 s");
+      audio.sfx("sap");
+    } else {
+      // VOLCAN : geysers de lave (explosion puis flaque persistante).
+      const n = 3 + Math.min(3, Math.floor(z / 4));
+      const dmg = Math.max(7, Math.round(11 + z * 1.4 + lvl * 0.3));
+      for (let i = 0; i < n; i++) {
+        const pos = pick();
+        spawnHazard(pos.x, pos.y, 56, 1.0 + i * 0.16, "burst", dmg, "#ff7a2a", 0, true);
+      }
+      showToast(rules.mechanic + " · geysers et flaques");
+      audio.sfx("hazard");
+    }
+  }
+
+  // Tempête électrique : série d'éclairs annoncés autour du joueur pendant 4,2 s.
+  function updateStorm(dt) {
+    game.stormTime -= dt;
+    game.stormTick -= dt;
+    const p = game.player;
+    if (game.stormTick <= 0) {
+      game.stormTick = 0.34;
+      const dmg = Math.max(6, Math.round(8 + game.zone * 1.2 + game.level * 0.25));
+      const a = rand(0, TAU), rad = rand(50, 180);
+      spawnHazard(p.x + Math.cos(a) * rad, p.y + Math.sin(a) * rad, 52, 0.55, "bolt", dmg, "#9df3ff");
+      for (let k = 0; k < 2; k++) {
+        const a2 = rand(0, TAU), r2 = rand(130, 330);
+        spawnHazard(p.x + Math.cos(a2) * r2, p.y + Math.sin(a2) * r2, 48, 0.62 + k * 0.12, "bolt", dmg, "#9df3ff");
+      }
+      if (game.shake < 3) game.shake = 3;
+    }
+    if (game.stormTime <= 0) { game.stormTime = 0; game.stormTick = 0; }
+  }
+
+  // Événements aléatoires : encerclement, charge, pluie de météores, zone radioactive,
+  // tempête électrique, mini-boss errant et bonus temporaire.
   function triggerEvent(kind) {
     const p = game.player;
     const lvl = game.level, z = game.zone;
+    if (game.stats) game.stats.eventsSeen++;
+    const zoneIdx = ((z % Biomes.count) + Biomes.count) % Biomes.count;
+    const title = World.eventTitle(kind, zoneIdx);
     if (kind === "encircle") {
       const n = Math.min(30, 12 + z * 3 + Math.floor(Math.max(0, lvl - 10) / 3));
       for (let i = 0; i < n; i++) {
@@ -1993,9 +3365,9 @@
         spawnEnemyAt(Math.random() < 0.25 ? "fast" : "basic", x, y, { noElite: true });
       }
       game.rings.push({ x: p.x, y: p.y, maxR: 430, life: 0.6, max: 0.6 });
-      showBanner("ENCERCLEMENT !", "boss");
+      showBanner(title, "boss");
       audio.sfx("boss");
-    } else {
+    } else if (kind === "charge") {
       const n = Math.min(18, 8 + z * 2 + Math.floor(Math.max(0, lvl - 10) / 4));
       const a = rand(0, TAU);
       const dirx = Math.cos(a), diry = Math.sin(a);
@@ -2007,8 +3379,61 @@
         const y = clamp(p.y + diry * rad + py * off + rand(-15, 15), 30, MAP_H - 30);
         spawnEnemyAt("fast", x, y, { charge: true, noElite: true });
       }
-      showBanner("CHARGE !", "boss");
+      showBanner(title, "boss");
       audio.sfx("boss");
+    } else if (kind === "meteors") {
+      // Pluie de météores : explosions annoncées autour du joueur.
+      const n = 10 + Math.min(8, Math.floor(Math.max(0, lvl - 6) / 5) + Math.floor(z / 2));
+      const dmg = Math.max(6, Math.round(9 + z * 1.4 + lvl * 0.3));
+      const col = zoneIdx === 5 ? "#ff5a1f" : zoneIdx === 2 ? "#d8c9a8" : "#ff9a3a";
+      for (let i = 0; i < n; i++) {
+        const a = rand(0, TAU);
+        const rad = i === 0 ? 0 : (i < 5 ? rand(45, 135) : rand(135, 330));
+        spawnHazard(p.x + Math.cos(a) * rad, p.y + Math.sin(a) * rad, rand(46, 60), 0.95 + i * 0.12, "burst", dmg, col);
+      }
+      showBanner(title, "boss");
+      audio.sfx("hazard");
+    } else if (kind === "radioactive") {
+      // Zone radioactive : grandes flaques qui blessent le joueur et les ennemis.
+      const n = 2 + (z >= 1 ? 1 : 0);
+      const dmg = Math.max(3, Math.round(4 + z * 0.7 + lvl * 0.12));
+      const col = zoneIdx === 3 ? "#9dff3a" : zoneIdx === 5 ? "#ffb02e" : "#b6ff3a";
+      for (let i = 0; i < n; i++) {
+        const a = rand(0, TAU), rad = i === 0 ? rand(0, 60) : rand(120, 240);
+        spawnHazard(p.x + Math.cos(a) * rad, p.y + Math.sin(a) * rad, rand(88, 108), 0.9, "rad", dmg, col, 9);
+      }
+      showBanner(title, "boss");
+      audio.sfx("hazard");
+    } else if (kind === "storm") {
+      // Tempête électrique : éclairs en série.
+      game.stormTime = 4.2;
+      game.stormTick = 0;
+      showBanner(title, "boss");
+      audio.sfx("thunder");
+      game.flash = Math.max(game.flash, 0.15);
+    } else if (kind === "miniboss") {
+      // Mini-boss errant : il apparaît sur le bord de la carte.
+      spawnBoss("mini");
+      game.rings.push({ x: p.x, y: p.y, maxR: 260, life: 0.5, max: 0.5, color: "#b44dff" });
+      audio.sfx("boss");
+    } else if (kind === "bonus") {
+      // Bonus temporaire (12 s) ou bouclier immédiat.
+      if (game.stats) game.stats.bonusTaken++;
+      const kinds = ["fury", "speed", "gold", "shield"];
+      const pick = kinds[Math.floor(Math.random() * kinds.length)];
+      if (pick === "shield") {
+        p.shield = (p.shield || 0) + 50;
+        showBanner("BONUS · BOUCLIER +50 !", "good");
+        showToast("BONUS · BOUCLIER +50");
+        if (game.floaters.length < 40) game.floaters.push({ x: p.x, y: p.y - p.r - 16, text: "+50 BOUCLIER", life: 1, max: 1, kind: "dodge" });
+      } else {
+        game.bonusKind = pick;
+        game.bonusTime = 12;
+        showBanner("BONUS · " + BONUS_TITLES[pick] + " · 12 s !", "good");
+        showToast(pick === "fury" ? "BONUS · +40 % CADENCE" : pick === "speed" ? "BONUS · +25 % VITESSE" : "BONUS · PIÈCES ×2");
+      }
+      game.rings.push({ x: p.x, y: p.y, maxR: 160, life: 0.45, max: 0.45, color: "#ffd24a" });
+      audio.sfx("upgrade");
     }
   }
 
@@ -2028,26 +3453,64 @@
     return Math.min(cap, rate);
   }
 
-  // Chances d'apparition des mobs selon le niveau (les nouveaux mobs arrivent à 3, 6, 8 puis 12).
-  function spawnChances(lvl, t) {
-    return {
-      fast: lvl >= ENEMY_TYPES.fast.unlock
-        ? Math.min(0.32, 0.12 + (lvl - ENEMY_TYPES.fast.unlock) * 0.018 + Math.max(0, t - 30) * 0.0007) : 0,
-      tank: lvl >= ENEMY_TYPES.tank.unlock
-        ? Math.min(0.15, 0.06 + (lvl - ENEMY_TYPES.tank.unlock) * 0.012) : 0,
-      shooter: lvl >= ENEMY_TYPES.shooter.unlock
-        ? Math.min(0.12, 0.05 + (lvl - ENEMY_TYPES.shooter.unlock) * 0.01) : 0,
-      splitter: lvl >= ENEMY_TYPES.splitter.unlock
-        ? Math.min(0.13, 0.06 + (lvl - ENEMY_TYPES.splitter.unlock) * 0.01) : 0,
-    };
+  // Poids d'apparition : montée progressive avec le niveau et le temps,
+  // multipliée par l'affinité du biome en cours (V2.1).
+  const BIOME_AFFINITY = [
+    { basic: 1.1, fast: 1.1, tank: 0.8, shooter: 0.8, splitter: 1.0, explosive: 0.9, parasite: 0.6, summoner: 0.6, sniper: 0.8, warden: 1.2, charger: 1.2, burst: 0.8 }, // Prairie
+    { basic: 1.0, fast: 1.3, tank: 0.7, shooter: 1.3, splitter: 0.8, explosive: 0.7, parasite: 0.7, summoner: 0.7, sniper: 1.2, warden: 0.8, charger: 1.0, burst: 1.1 }, // Plage
+    { basic: 0.9, fast: 0.8, tank: 1.4, shooter: 0.8, splitter: 0.9, explosive: 1.4, parasite: 0.7, summoner: 0.8, sniper: 1.3, warden: 0.8, charger: 1.2, burst: 0.9 }, // Carrière
+    { basic: 1.0, fast: 1.0, tank: 0.8, shooter: 0.8, splitter: 1.2, explosive: 0.8, parasite: 1.4, summoner: 1.2, sniper: 1.0, warden: 1.4, charger: 0.9, burst: 1.3 }, // Forêt
+    { basic: 1.0, fast: 1.0, tank: 1.2, shooter: 1.2, splitter: 1.0, explosive: 0.9, parasite: 0.7, summoner: 0.8, sniper: 0.8, warden: 1.0, charger: 1.0, burst: 1.1 }, // Neige
+    { basic: 0.9, fast: 0.9, tank: 1.1, shooter: 0.8, splitter: 0.9, explosive: 1.4, parasite: 0.8, summoner: 1.3, sniper: 1.0, warden: 1.1, charger: 1.3, burst: 1.1 }, // Volcan
+  ];
+
+  function enemyBaseWeight(type, lvl, t) {
+    const def = ENEMY_TYPES[type];
+    if (!def || lvl < def.unlock) return 0;
+    const since = lvl - def.unlock;
+    switch (type) {
+      case "basic": return 1.0;
+      case "fast": return Math.min(0.95, 0.45 + since * 0.05 + Math.max(0, t - 30) * 0.0006);
+      case "tank": return Math.min(0.55, 0.24 + since * 0.04);
+      case "shooter": return Math.min(0.42, 0.2 + since * 0.03);
+      case "explosive": return Math.min(0.4, 0.22 + since * 0.03);
+      case "parasite": return Math.min(0.4, 0.22 + since * 0.03);
+      case "splitter": return Math.min(0.42, 0.2 + since * 0.03);
+      case "summoner": return Math.min(0.16, 0.08 + since * 0.012);
+      // V2.5 : poids des nouveaux adversaires.
+      case "sniper": return Math.min(0.26, 0.12 + since * 0.02);
+      case "warden": return Math.min(0.14, 0.07 + since * 0.01);
+      case "charger": return Math.min(0.34, 0.16 + since * 0.025);
+      case "burst": return Math.min(0.32, 0.15 + since * 0.022);
+      default: return 0.1;
+    }
   }
 
-  function pickSpawnType(roll, lvl, t) {
-    const c = spawnChances(lvl, t);
-    if (roll < c.fast) return "fast";
-    if (roll < c.fast + c.tank) return "tank";
-    if (roll < c.fast + c.tank + c.shooter) return "shooter";
-    if (roll < c.fast + c.tank + c.shooter + c.splitter) return "splitter";
+  function pickSpawnType() {
+    const lvl = game.level, t = game.time;
+    const zone = ((game.zone % Biomes.count) + Biomes.count) % Biomes.count;
+    const aff = BIOME_AFFINITY[zone];
+    let total = 0;
+    const weights = [];
+    for (const type in ENEMY_TYPES) {
+      let w = enemyBaseWeight(type, lvl, t) * (aff[type] || 1);
+      // Début de partie : les explosifs, parasites et invocateurs restent rares.
+      if (t < 60 && (type === "explosive" || type === "summoner" || type === "parasite" || type === "sniper" || type === "warden" || type === "charger" || type === "burst")) w *= 0.35;
+      if (type === "explosive" && aliveCount("explosive") >= 12) w = 0;
+      if (type === "summoner" && aliveCount("summoner") >= 2) w = 0;
+      if (type === "shooter" && aliveCount("shooter") >= MAX_SHOOTERS) w = 0;
+      if (type === "sniper" && aliveCount("sniper") >= 3) w = 0;
+      if (type === "warden" && aliveCount("warden") >= 2) w = 0;
+      if (type === "charger" && aliveCount("charger") >= 3) w = 0;
+      if (type === "burst" && aliveCount("burst") >= 4) w = 0;
+      weights.push([type, w]);
+      total += w;
+    }
+    let r = Math.random() * total;
+    for (let i = 0; i < weights.length; i++) {
+      r -= weights[i][1];
+      if (r <= 0) return weights[i][0];
+    }
     return "basic";
   }
 
@@ -2061,7 +3524,7 @@
     const rate = spawnRate() * (tutorial && tutorial.active ? 0.75 : 1);
     while (game.spawnTimer <= 0 && guard++ < 4) {
       game.spawnTimer += 1 / Math.max(0.2, rate);
-      spawnEnemy(pickSpawnType(Math.random(), lvl, t));
+      spawnEnemy(pickSpawnType());
     }
     if (game.spawnTimer < 0) game.spawnTimer = 0;
   }
@@ -2069,13 +3532,24 @@
   // Fin de la map : après le gros boss, on attend que tous les ennemis soient morts.
   function finishZone() {
     const p = game.player;
-    // Les pièces restées au sol sont encaissées avant le rechargement.
-    for (const c of game.pickups) addCoins(c.value);
+    // Les pièces restées au sol sont encaissées avant le rechargement (pas les fleurs de vie).
+    for (const c of game.pickups) if ((c.kind || "coin") === "coin") addCoins(c.value);
     game.pickups.length = 0;
+    // V2.2 : carte terminée -> compteurs, prime de carte, nouveau chrono de carte.
+    ensureDaily();
+    meta.life.zones++;
+    meta.daily.prog.zones++;
+    metaDirty = true;
+    const prime = 8 + game.zone * 4;
+    if (game.stats) { game.stats.zoneDmg = 0; game.stats.zoneStartTime = game.time; game.stats.cleanFlag = 0; game.stats.fastFlag = 0; }
+    addCoins(prime);
+    showToast("CARTE TERMINÉE · PRIME +" + prime + " ◎");
     game.bullets.length = 0;
     game.ebullets.length = 0;
     game.rings.length = 0;
     game.blasts.length = 0;
+    game.beams.length = 0;
+    game.hazards.length = 0;
     game.floaters.length = 0;
     // Nouvelle carte : nouveau thème, joueur replacé au centre, court répit.
     game.zone++;
@@ -2084,6 +3558,17 @@
     p.x = MAP_W / 2;
     p.y = MAP_H / 2;
     p.invuln = Math.max(p.invuln, 1.2);
+    // V2.3 : nouveaux obstacles, nouvelle mécanique de biome, bonus et rafales remis à zéro.
+    game.obstacles = generateObstacles(game.zone, p.x, p.y);
+    game.biomeTimer = 12;
+    game.eventTimer = Math.max(14, 28 - game.zone);
+    game.lastEvent = "";
+    p.slow = 0;
+    game.gale = 0;
+    game.stormTime = 0;
+    game.bonusKind = "";
+    game.bonusTime = 0;
+    showToast(World.biomeRules(game.zone).hint);
     game.spawnTimer = 1.6;
     game.shake = 8;
     // Boss en attente (niveau atteint pendant la fin de map) et paliers rattrapés.
@@ -2112,6 +3597,17 @@
     const vi = info || victoryFromGame();
     victoryInfo = vi;
     state = "victory";
+    if (!fromResume) {
+      // V2.2 : défis de carte (sans dégâts, moins de 5 min).
+      const st = game.stats;
+      if (st) {
+        if (st.zoneDmg <= 0) { st.cleanFlag = 1; meta.life.cleanZones++; }
+        if (game.time - st.zoneStartTime <= 300) { st.fastFlag = 1; meta.life.fastZones++; }
+        metaDirty = true;
+      }
+      checkMissions();
+      saveMeta();
+    }
     keys.clear();
     resetJoysticks();
     el.victorySub.textContent = vi.theme + " — carte " + (vi.zone + 1) + " terminée, tous les ennemis sont éliminés";
@@ -2172,23 +3668,41 @@
     }
   }
 
-  // Dégâts de zone : le projectile explose et blesse tous les ennemis proches.
-  function explode(x, y, p, skip) {
-    if (p.aoe <= 0) return;
-    const radius = 52 + (p.aoe - 1) * 16;
-    const dmg = Math.max(1, p.damage * (0.45 + 0.15 * (p.aoe - 1)));
+  // Dégâts de zone : explosion qui blesse tous les ennemis proches.
+  function aoeExplode(x, y, radius, dmg, color, skip, silent, src) {
     const enemies = game.enemies;
+    let touched = 0;
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
       if (e.dead || (skip && skip.indexOf(e) !== -1)) continue;
       const rr = radius + e.r;
-      if (dist2(x, y, e.x, e.y) < rr * rr) damageEnemy(e, dmg, x, y);
+      if (dist2(x, y, e.x, e.y) < rr * rr) { damageEnemy(e, dmg, x, y, false, src); touched++; }
     }
-    game.rings.push({ x, y, maxR: radius, life: 0.28, max: 0.28 });
-    burst(x, y, "#ffb02e", 10, 230);
-    burst(x, y, COLORS.bullet, 5, 150);
+    // V2.3 : les explosions de zone abîment aussi les obstacles proches.
+    const obs = game.obstacles;
+    for (let i = 0; i < obs.length; i++) {
+      const o = obs[i];
+      if (o.hp <= 0) continue;
+      const rr = radius + o.r * 0.7;
+      if (dist2(x, y, o.x, o.y) < rr * rr) damageObstacle(o, dmg * 0.8, x, y, src);
+    }
+    game.rings.push({ x, y, maxR: radius, life: 0.26, max: 0.26, color: color || "#ffb02e" });
+    burst(x, y, color || "#ffb02e", touched ? 8 : 4, 210);
     if (game.shake < 3) game.shake = 3;
-    audio.sfx("explode");
+    if (!silent) audio.sfx("explode");
+    return touched;
+  }
+
+  function updateBeams(dt) {
+    const bs = game.beams;
+    if (!bs || !bs.length) return;
+    for (let i = bs.length - 1; i >= 0; i--) {
+      bs[i].life -= dt;
+      if (bs[i].life <= 0) {
+        bs[i] = bs[bs.length - 1];
+        bs.pop();
+      }
+    }
   }
 
   function updateRings(dt) {
@@ -2216,6 +3730,14 @@
         const rr = b.r + e.r;
         if (dist2(b.x, b.y, e.x, e.y) < rr * rr) damageEnemy(e, b.dmg, b.x, b.y);
       }
+      // V2.3 : les explosions en chaîne abîment aussi les obstacles.
+      const obs = game.obstacles;
+      for (let i = 0; i < obs.length; i++) {
+        const o = obs[i];
+        if (o.hp <= 0) continue;
+        const rr = b.r + o.r * 0.7;
+        if (dist2(b.x, b.y, o.x, o.y) < rr * rr) damageObstacle(o, b.dmg, b.x, b.y);
+      }
     }
   }
 
@@ -2240,18 +3762,28 @@
       dy /= mag;
     }
     p.moving = mag > 0.15;
-    p.x += dx * p.speed * dt;
-    p.y += dy * p.speed * dt;
+    // V2.3 : ralentissements du biome (sables mouvants, rafale de neige) et bonus de vitesse.
+    const biomeSlow = (p.slow > 0 ? 0.65 : 1) * (game.gale > 0 ? 0.78 : 1) * (bonusActive("speed") ? 1.25 : 1);
+    const spd = p.speed * (p.sap > 0 ? Math.min(1, 0.8 + 0.05 * fx.antidote) : 1) * (1 + fx.speed) * biomeSlow;
+    p.x += dx * spd * dt;
+    p.y += dy * spd * dt;
+    // V2.3 : les obstacles bloquent le joueur (il glisse sur leur bord).
+    if (game.obstacles.length) pushOutOfObstacles(p);
     // La carte est finie : le joueur reste dans ses limites.
     p.x = clamp(p.x, p.r + 6, MAP_W - p.r - 6);
     p.y = clamp(p.y, p.r + 6, MAP_H - p.r - 6);
     p.bob += dt * (p.moving ? 10 : 4);
     if (p.invuln > 0) p.invuln -= dt;
+    if (p.slow > 0) p.slow = Math.max(0, p.slow - dt);
+    if (p.sap > 0) p.sap = Math.max(0, p.sap - dt);
+    if (p.surge > 0) p.surge = Math.max(0, p.surge - dt);
     // Régénération : rendement décroissant avec le niveau et les zones.
     if (p.regen > 0 && p.hp > 0) {
       const eff = p.regen / (1 + Math.max(0, game.level - 1) * 0.09 + game.zone * 0.35);
       p.hp = Math.min(p.maxHp, p.hp + eff * dt);
     }
+    // V2.2 : Régénération permanente (compétence), sans rendement décroissant.
+    if (fx.regen > 0 && p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + fx.regen * dt);
     // Vol de vie : réserve limitée qui se recharge lentement (pas de soin infini).
     const leechCap = 1.5 + p.lifesteal * 0.8;
     p.leechPool = Math.min(leechCap, (p.leechPool || 0) + (1.2 + p.lifesteal * 0.35) * dt);
@@ -2272,29 +3804,276 @@
       p.aim = Math.atan2(ty - p.y, tx - p.x);
     }
 
-    // Tir automatique
-    p.fireTimer -= dt;
-    if (p.fireTimer <= 0) {
-      p.fireTimer = p.fireInterval;
-      fire(p);
+    // Recharge du bouclier après quelques secondes sans dégât.
+    if (p.shieldMax > 0) {
+      p.shieldTimer = (p.shieldTimer || 0) + dt;
+      const delay = p.aegis ? 2.6 : 5;
+      if (p.shield < p.shieldMax && p.shieldTimer >= delay) {
+        p.shield = Math.min(p.shieldMax, p.shield + p.shieldMax * 0.4 * dt * (p.aegis ? 1.6 : 1));
+      }
+    }
+    // Les armes tirent toutes seules.
+    updateWeapons(dt);
+  }
+
+  // ---------- V2.0 : armes et évolutions ----------
+  // V2.2 : les compétences permanentes s'ajoutent aux multiplicateurs de la partie.
+  function sapFactor(p) {
+    return p.sap > 0 ? Math.min(1, 0.8 + 0.05 * fx.antidote) : 1;
+  }
+
+  function dmgMulNow(p) {
+    return (p.dmgMul || 1) * (p.rage && p.hp / p.maxHp < 0.4 ? 1.3 : 1) * (p.surge > 0 ? 1.25 : 1) * sapFactor(p) * (1 + fx.dmg);
+  }
+
+  function rateMulNow(p) {
+    return (p.rateMul || 1) * (p.rage && p.hp / p.maxHp < 0.4 ? 1.3 : 1) * (p.surge > 0 ? 1.25 : 1) * (bonusActive("fury") ? 1.4 : 1) * sapFactor(p) * (1 + fx.rate);
+  }
+
+  function rollDamage(p, base) {
+    const critChance = (p.crit || 0) + fx.crit;
+    const crit = critChance > 0 && Math.random() < critChance;
+    return { dmg: base * dmgMulNow(p) * (crit ? 2 : 1), crit };
+  }
+
+  function rangeMulNow(p) {
+    return (p.rangeMul || 1) * (1 + fx.range);
+  }
+
+  function nearestEnemy(x, y, maxDist, skipList, from) {
+    const enemies = game.enemies;
+    let best = null, bd = maxDist * maxDist;
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (e.dead || e === from) continue;
+      if (skipList && skipList.indexOf(e) !== -1) continue;
+      const d2 = dist2(x, y, e.x, e.y);
+      if (d2 < bd) { bd = d2; best = e; }
+    }
+    return best;
+  }
+
+  function updateWeapons(dt) {
+    const p = game.player;
+    if (!p.weapons || !p.weapons.length) return;
+    const rm = rateMulNow(p);
+    for (let i = 0; i < p.weapons.length; i++) {
+      const w = p.weapons[i];
+      const def = WEAPONS[w.id];
+      if (!def) continue;
+      if (w.id === "flamer") { updateFlamer(p, w, def, dt, rm); continue; }
+      w.timer -= dt * rm;
+      if (w.timer > 0) continue;
+      if (w.timer < -0.3) w.timer = 0;
+      w.timer += def.interval(w.level, p);
+      fireWeapon(p, w, def);
     }
   }
 
-  function fire(p) {
-    audio.sfx("shoot");
-    p.muzzle = 0.07;
-    const n = p.shots;
-    const spread = n > 1 ? Math.min(0.85, 0.13 * (n - 1)) : 0;
-    for (let i = 0; i < n; i++) {
-      const off = n === 1 ? 0 : -spread / 2 + (spread * i) / (n - 1);
-      const a = p.aim + off;
-      game.bullets.push({
-        x: p.x + Math.cos(a) * (p.r + 6),
-        y: p.y + Math.sin(a) * (p.r + 6),
-        vx: Math.cos(a) * p.bulletSpeed,
-        vy: Math.sin(a) * p.bulletSpeed,
-        r: 4.5, dmg: p.damage, life: p.range / p.bulletSpeed,
-      });
+  function fireWeapon(p, w, def) {
+    if (w.id === "plasma") {
+      p.muzzle = 0.07;
+      audio.sfx(w.evo ? "laser" : "shoot");
+      const n = weaponCount(w, p);
+      const spread = n > 1 ? Math.min(0.9, 0.12 * (n - 1)) : 0;
+      for (let i = 0; i < n; i++) {
+        const off = n === 1 ? 0 : -spread / 2 + (spread * i) / (n - 1);
+        const a = p.aim + off;
+        game.bullets.push({
+          kind: w.evo ? "nova" : "plasma",
+          x: p.x + Math.cos(a) * (p.r + 6), y: p.y + Math.sin(a) * (p.r + 6),
+          vx: Math.cos(a) * 740, vy: Math.sin(a) * 740,
+          r: w.evo ? 6.5 : 4.5, dmg: def.dmg(w.level) * (w.evo ? 1.35 : 1),
+          life: def.range(w.level) * rangeMulNow(p) / 740,
+          pierce: w.evo ? 3 : 0, hits: w.evo ? [] : null,
+          src: "plasma",
+          color: w.evo ? "#ffb5ff" : "#7df9ff",
+        });
+      }
+    } else if (w.id === "laser") {
+      p.muzzle = 0.08;
+      audio.sfx("laser");
+      const range = def.range(w.level) * rangeMulNow(p);
+      const width = w.evo ? 8 : 5.5;
+      const angles = w.evo ? [p.aim - 0.24, p.aim, p.aim + 0.24] : [p.aim];
+      for (let i = 0; i < angles.length; i++) {
+        const a = angles[i];
+        const x2 = p.x + Math.cos(a) * range, y2 = p.y + Math.sin(a) * range;
+        game.beams.push({ x1: p.x, y1: p.y, x2, y2, life: 0.18, max: 0.18, color: "#ff4de1", width: width });
+        lineHit(p, def.dmg(w.level) * (w.evo ? 1.15 : 1), p.x, p.y, x2, y2, width);
+      }
+      if (game.shake < 2.5) game.shake = 2.5;
+    } else if (w.id === "missiles") {
+      p.muzzle = 0.07;
+      audio.sfx("missile");
+      const n = weaponCount(w, p);
+      for (let i = 0; i < n; i++) {
+        const off = n === 1 ? 0 : (i - (n - 1) / 2) * 0.36;
+        const a = p.aim + off;
+        game.bullets.push({
+          kind: "missile",
+          x: p.x + Math.cos(a) * (p.r + 4), y: p.y + Math.sin(a) * (p.r + 4),
+          vx: Math.cos(a) * 230, vy: Math.sin(a) * 230,
+          r: 5, dmg: def.dmg(w.level) * (w.evo ? 1.2 : 1), life: 3.0,
+          splash: def.splash * (1 + 0.15 * p.aoe) * (w.evo ? 1.35 : 1),
+          target: null, retarget: 0, trail: 0, src: "missiles", color: "#ffc24a",
+        });
+      }
+    } else if (w.id === "chain") {
+      p.muzzle = 0.06;
+      audio.sfx("chain");
+      const range = def.range(w.level) * rangeMulNow(p);
+      let jumps = w.evo ? 6 + w.level : def.jumps(w.level);
+      const hit = [];
+      let sx = p.x, sy = p.y;
+      let cur = nearestEnemy(sx, sy, range, hit, null);
+      const baseDmg = def.dmg(w.level) * (w.evo ? 1.3 : 1);
+      while (cur && jumps-- > 0) {
+        hit.push(cur);
+        game.beams.push({ pts: arcPoints(sx, sy, cur.x, cur.y), life: 0.16, max: 0.16, color: "#8ff3ff", width: w.evo ? 4 : 3 });
+        const roll = rollDamage(p, baseDmg);
+        damageEnemy(cur, roll.dmg, sx, sy, roll.crit, "chain");
+        if (w.evo && !cur.dead) cur.stun = Math.max(cur.stun || 0, 0.25);
+        sx = cur.x; sy = cur.y;
+        cur = nearestEnemy(sx, sy, 190 + w.level * 12, hit, cur);
+      }
+    }
+  }
+
+  // Rayon laser : blesse tous les ennemis alignés sur le segment.
+  function lineHit(p, baseDmg, x1, y1, x2, y2, width) {
+    const enemies = game.enemies;
+    const dx = x2 - x1, dy = y2 - y1;
+    const len2 = dx * dx + dy * dy || 1;
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (e.dead) continue;
+      const t = clamp(((e.x - x1) * dx + (e.y - y1) * dy) / len2, 0, 1);
+      const px = x1 + dx * t, py = y1 + dy * t;
+      const rr = e.r + width;
+      const ex = e.x - px, ey = e.y - py;
+      if (ex * ex + ey * ey <= rr * rr) {
+        const roll = rollDamage(p, baseDmg);
+        damageEnemy(e, roll.dmg, px, py, roll.crit, "laser");
+      }
+    }
+    // V2.3 : le laser brise aussi les obstacles qu'il traverse.
+    const obs = game.obstacles;
+    for (let i = 0; i < obs.length; i++) {
+      const o = obs[i];
+      if (o.hp <= 0) continue;
+      const t = clamp(((o.x - x1) * dx + (o.y - y1) * dy) / len2, 0, 1);
+      const ox = x1 + dx * t - o.x, oy = y1 + dy * t - o.y;
+      const rr = o.r * 0.85 + width;
+      if (ox * ox + oy * oy <= rr * rr) damageObstacle(o, baseDmg * 0.6 * dmgMulNow(p), o.x, o.y, "laser");
+    }
+  }
+
+  function arcPoints(x1, y1, x2, y2) {
+    const pts = [{ x: x1, y: y1 }];
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    for (let i = 1; i < 5; i++) {
+      const t = i / 5;
+      const off = rand(-1, 1) * Math.min(26, len * 0.14);
+      pts.push({ x: x1 + dx * t + nx * off, y: y1 + dy * t + ny * off });
+    }
+    pts.push({ x: x2, y: y2 });
+    return pts;
+  }
+
+  // Lance-flammes : cône continu, brûlure avec l'évolution Inferno.
+  function updateFlamer(p, w, def, dt, rm) {
+    const cone = def.cone(w.level) * (w.evo ? 1.28 : 1);
+    const range = def.range(w.level) * rangeMulNow(p) * (w.evo ? 1.2 : 1);
+    w.visual = (w.visual || 0) - dt;
+    if (w.visual <= 0) {
+      w.visual = 0.03;
+      p.muzzle = 0.06;
+      for (let i = 0; i < 2; i++) {
+        if (game.particles.length >= MAX_PARTICLES) break;
+        const a = p.aim + rand(-cone, cone);
+        const reach = rand(range * 0.45, range);
+        const life = rand(0.2, 0.38);
+        game.particles.push({
+          x: p.x + Math.cos(a) * (p.r + 4), y: p.y + Math.sin(a) * (p.r + 4),
+          vx: Math.cos(a) * reach / life, vy: Math.sin(a) * reach / life,
+          life, max: life, color: i === 0 ? "#ff8a2a" : "#ffd24a", size: rand(4, 7.5), hot: 1,
+        });
+      }
+      audio.sfx("flame");
+    }
+    w.tick = (w.tick || 0) - dt * rm;
+    if (w.tick > 0) return;
+    w.tick = def.interval(w.level, p);
+    const enemies = game.enemies;
+    const cosCone = Math.cos(cone);
+    const aimX = Math.cos(p.aim), aimY = Math.sin(p.aim);
+    const baseDmg = def.dmg(w.level) * (w.evo ? 1.25 : 1);
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (e.dead) continue;
+      const dx = e.x - p.x, dy = e.y - p.y;
+      const rr = range + e.r;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > rr * rr) continue;
+      const d = Math.sqrt(d2) || 1;
+      const dot = (dx / d) * aimX + (dy / d) * aimY;
+      if (dot < cosCone && d > e.r + p.r + 6) continue;
+      const roll = rollDamage(p, baseDmg);
+      damageEnemy(e, roll.dmg, p.x, p.y, roll.crit, "flamer");
+      if (w.evo && !e.dead) {
+        e.burn = Math.max(e.burn || 0, 1.2);
+        e.burnDps = Math.max(e.burnDps || 0, baseDmg * 0.55 * dmgMulNow(p));
+        e.burnSrc = "flamer";
+      }
+    }
+    // V2.3 : le lance-flammes brûle aussi les obstacles dans son cône.
+    const obs2 = game.obstacles;
+    for (let i = 0; i < obs2.length; i++) {
+      const o = obs2[i];
+      if (o.hp <= 0) continue;
+      const dx = o.x - p.x, dy = o.y - p.y;
+      const rr = range + o.r;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > rr * rr) continue;
+      const d = Math.sqrt(d2) || 1;
+      if ((dx / d) * aimX + (dy / d) * aimY < cosCone && d > o.r + p.r + 6) continue;
+      damageObstacle(o, baseDmg * 0.5, o.x, o.y, "flamer");
+    }
+  }
+
+  function updateMissile(b, dt, enemies) {
+    b.retarget = (b.retarget || 0) - dt;
+    if (b.retarget <= 0 || !b.target || b.target.dead) {
+      b.retarget = 0.12;
+      let best = null, bd = 540 * 540;
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
+        if (e.dead) continue;
+        const d2 = dist2(b.x, b.y, e.x, e.y);
+        if (d2 < bd) { bd = d2; best = e; }
+      }
+      b.target = best;
+    }
+    let speed = Math.hypot(b.vx, b.vy);
+    speed = Math.min(560, speed + 560 * dt);
+    let ang = Math.atan2(b.vy, b.vx);
+    if (b.target) {
+      const want = Math.atan2(b.target.y - b.y, b.target.x - b.x);
+      let diff = want - ang;
+      while (diff > Math.PI) diff -= TAU;
+      while (diff < -Math.PI) diff += TAU;
+      const turn = 5.4 * dt;
+      ang += clamp(diff, -turn, turn);
+    }
+    b.vx = Math.cos(ang) * speed;
+    b.vy = Math.sin(ang) * speed;
+    b.trail = (b.trail || 0) - dt;
+    if (b.trail <= 0 && game.particles.length < MAX_PARTICLES - 4) {
+      b.trail = 0.035;
+      game.particles.push({ x: b.x, y: b.y, vx: rand(-18, 18), vy: rand(-18, 18), life: 0.2, max: 0.2, color: "#ff9a3a", size: 3.2, hot: 1 });
     }
   }
 
@@ -2324,11 +4103,13 @@
         p.cannonsReady[i] = 0.55;
         const ang = p.cannonAim[i];
         game.bullets.push({
+          kind: "cannon",
           x: cx + Math.cos(ang) * 10,
           y: cy + Math.sin(ang) * 10,
           vx: Math.cos(ang) * 580,
           vy: Math.sin(ang) * 580,
-          r: 3.6, dmg: Math.max(1, p.damage * 0.65), life: 0.62, cannon: true,
+          r: 3.6, dmg: Math.max(1, (2.2 + 0.3 * game.level) * dmgMulNow(p)), life: 0.62, cannon: true, src: "cannon",
+          color: "#ffd166",
         });
         audio.sfx("cannon");
         burst(cx + Math.cos(ang) * 11, cy + Math.sin(ang) * 11, "#bfefff", 2, 60);
@@ -2336,19 +4117,38 @@
     }
   }
 
-  function damageEnemy(e, amount, fromX, fromY) {
+  function damageEnemy(e, amount, fromX, fromY, crit, src) {
     const alreadyFlash = e.flash > 0;
+    // V2.2 : Brise-boss (+6 % par rang contre élites et boss) et suivi des dégâts d'arme.
+    if (fx.bossDmg > 0 && (e.boss || e.elite)) amount *= 1 + fx.bossDmg;
+    // V2.5 : protégé par un Porteur proche, l'ennemi subit 40 % de dégâts en moins.
+    if (e.warded) amount *= 0.6;
+    // V2.4 : dégâts réellement infligés (hors surplus qui dépasse les PV de la cible),
+    // et répartition par arme pour l'écran de fin de partie.
+    if (game.stats) {
+      const eff = Math.max(0, Math.min(amount, Math.max(0, e.hp)));
+      game.stats.dmgDealt += eff;
+      if (src && game.stats.weaponDmg[src] !== undefined) game.stats.weaponDmg[src] += eff;
+    }
+    if (src && meta.life.weaponDmg[src] !== undefined) {
+      meta.life.weaponDmg[src] += amount;
+      metaDirty = true;
+    }
     e.hp -= amount;
     e.flash = 0.12;
-    const d = Math.hypot(e.x - fromX, e.y - fromY) || 1;
-    const kb = e.boss ? 6 : 26;
-    e.kbX += ((e.x - fromX) / d) * kb;
-    e.kbY += ((e.y - fromY) / d) * kb;
+    const kb = e.boss ? 5 : crit ? 34 : 24;
+    const dx = e.x - fromX, dy = e.y - fromY;
+    if (dx || dy) {
+      const d = Math.hypot(dx, dy) || 1;
+      e.kbX += (dx / d) * kb;
+      e.kbY += (dy / d) * kb;
+    }
     // Chiffres de dégâts : un seul par ennemi toutes les ~0,12 s pour rester lisible.
-    if (!alreadyFlash && game.floaters.length < 46) {
+    if ((!alreadyFlash || crit) && game.floaters.length < 40) {
       game.floaters.push({
         x: e.x + rand(-10, 10), y: e.y - e.r - 4,
-        text: String(Math.max(1, Math.round(amount))), life: 0.5, max: 0.5, kind: "dmg",
+        text: String(Math.max(1, Math.round(amount))) + (crit ? "!" : ""),
+        life: crit ? 0.65 : 0.5, max: crit ? 0.65 : 0.5, kind: crit ? "crit" : "dmg",
       });
     }
     if (e.hp <= 0) killEnemy(e);
@@ -2358,10 +4158,33 @@
     if (e.dead) return;
     e.dead = true;
     game.kills++;
+    noteRunKill(e);
     const owner = game.player;
+    // Détonateur : explose en mourant (ou à la fin de sa mèche) et blesse autour de lui.
+    if (e.type === "explosive" && !e.exploded) {
+      e.exploded = true;
+      const radius = 84 + (e.elite ? 16 : 0);
+      burst(e.x, e.y, "#ff8a3a", 18, 280);
+      burst(e.x, e.y, "#ffe27a", 8, 190);
+      game.rings.push({ x: e.x, y: e.y, maxR: radius, life: 0.32, max: 0.32, color: "#ff7a2a" });
+      if (game.shake < 6) game.shake = 6;
+      audio.sfx("explode");
+      const list = game.enemies;
+      const blastDmg = Math.max(4, e.dmg * 1.2);
+      for (let j = 0; j < list.length; j++) {
+        const o = list[j];
+        if (o === e || o.dead) continue;
+        const rr = radius + o.r;
+        if (dist2(e.x, e.y, o.x, o.y) < rr * rr) damageEnemy(o, o.boss ? 0 : Math.max(4, o.maxHp * 0.15), e.x, e.y);
+      }
+      const pl = game.player;
+      if (pl && pl.hp > 0 && dist2(e.x, e.y, pl.x, pl.y) < (radius + pl.r * 0.4) * (radius + pl.r * 0.4)) {
+        if (hurtPlayer(blastDmg)) return;
+      }
+    }
     // Bombe de mort : l'ennemi explose et blesse ses voisins (chaîne gérée dans updateBlasts).
     if (owner.bomb > 0) {
-      game.blasts.push({ x: e.x, y: e.y, r: 54 + owner.bomb * 10, dmg: 2 + owner.bomb * 2 });
+      game.blasts.push({ x: e.x, y: e.y, r: (54 + owner.bomb * 10) * (1 + 0.1 * owner.aoe), dmg: (5 + owner.bomb * 5) * dmgMulNow(owner) });
     }
     // Vol de vie : chaque élimination rend un peu de vie, dans la limite de la réserve.
     if (owner.lifesteal > 0) {
@@ -2375,14 +4198,16 @@
     let bossHeal = 0;
     if (e.boss) {
       const big = e.bossKind === "big";
-      bossHeal = big ? 25 : 12;
-      bossCoins = big ? 12 + Math.min(10, game.zone * 2) : 5 + Math.min(6, game.zone);
+      const bname = e.bossName || (big ? "GROS BOSS" : "MINI-BOSS");
+      bossHeal = Math.round((big ? 28 : 14) * (1 + fx.bossHeal));
+      bossCoins = big ? 14 + Math.min(10, game.zone * 2) : 6 + Math.min(6, game.zone);
+      owner.surge = Math.max(owner.surge || 0, (big ? 20 : 10) * (1 + fx.surge));
       spawnCoins(e.x, e.y, bossCoins);
       game.shake = big ? 18 : 10;
       game.flash = big ? 0.5 : 0.3;
       burst(e.x, e.y, e.color, big ? 50 : 28, big ? 420 : 300);
       audio.sfx("bossdown");
-      // Récompense : le boss rend de la vie et des pièces.
+      // Récompense : le boss rend de la vie, des pièces et la surcharge (+25% dégâts et cadence).
       owner.hp = Math.min(owner.maxHp, owner.hp + bossHeal);
       if (big) {
         // On garde le thème : la map suivante attend que tous les ennemis soient morts.
@@ -2396,19 +4221,35 @@
           other.flash = 0.15;
         }
         game.rings.push({ x: e.x, y: e.y, maxR: 520, life: 0.5, max: 0.5 });
-        showBanner("GROS BOSS VAINCU ! TERMINEZ LES ENNEMIS", "good");
+        showBanner(bname + " VAINCU ! SURCHARGE +25% · TERMINEZ LES ENNEMIS", "good");
       } else {
-        showBanner("MINI-BOSS VAINCU ! +" + bossHeal + " VIE · +" + bossCoins + " ◎", "good");
+        showBanner(bname + " VAINCU ! +" + bossHeal + " VIE · +" + bossCoins + " ◎ · SURCHARGE", "good");
       }
     } else {
       if (e.type === "splitter" && !e.small && !game.zoneClear) spawnSplitter(e);
+      // V2.5 : l'Éclateur projette des éclats dans toutes les directions en mourant.
+      if (e.type === "burst" && !game.zoneClear) {
+        const n = e.elite ? 10 : 7;
+        const sp = 165;
+        const off = rand(0, TAU);
+        for (let k = 0; k < n; k++) {
+          const a = off + (k / n) * TAU;
+          game.ebullets.push({
+            x: e.x + Math.cos(a) * (e.r + 2), y: e.y + Math.sin(a) * (e.r + 2),
+            vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+            r: 5, dmg: Math.max(2, Math.round(e.dmg * 0.5)), life: 2.0, wob: rand(0, TAU), kind: "burst",
+          });
+        }
+        game.rings.push({ x: e.x, y: e.y, maxR: 70, life: 0.28, max: 0.28, color: "#ff5fd2" });
+        audio.sfx("fuse");
+      }
       burst(e.x, e.y, e.color, 7, 180);
       audio.sfx("kill");
       // Pièces : les ennemis ordinaires en laissent tomber de temps en temps.
       if (e.tutorial) {
         spawnCoins(e.x, e.y, 2);
       } else {
-        const chance = e.elite ? 1 : ({ basic: 0.12, fast: 0.1, tank: 0.3, shooter: 0.25, splitter: 0.2 }[e.type] || 0.1);
+        const chance = e.elite ? 1 : ({ basic: 0.12, fast: 0.1, tank: 0.3, shooter: 0.25, splitter: 0.2, explosive: 0.22, parasite: 0.2, summoner: 0.5, sniper: 0.35, warden: 0.45, charger: 0.3, burst: 0.28 }[e.type] || 0.1);
         game.coinPity = (game.coinPity || 0) + 1;
         if (Math.random() < chance || game.coinPity >= 8) {
           game.coinPity = 0;
@@ -2430,8 +4271,9 @@
     // on rappelle la victoire dans le sous-titre pour ne pas la perdre.
     if (e.boss && state === "levelup") {
       el.levelupSub.textContent =
-        "BOSS VAINCU ! +" + bossHeal + " VIE · +" + bossCoins + " ◎ — " + el.levelupSub.textContent;
+        (e.bossName || "BOSS") + " VAINCU ! +" + bossHeal + " VIE · +" + bossCoins + " ◎ · SURCHARGE — " + el.levelupSub.textContent;
     }
+    checkMissions();
   }
 
   function updateBullets(dt) {
@@ -2441,42 +4283,135 @@
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
       const bx0 = b.x, by0 = b.y;
+      if (b.kind === "missile") updateMissile(b, dt, enemies);
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.life -= dt;
-      if (b.life <= 0) {
-        bullets[i] = bullets[bullets.length - 1];
-        bullets.pop();
-        continue;
-      }
-
-      // Les projectiles traversent tous les ennemis qu'ils touchent.
-      let direct = null;
-      for (let j = 0; j < enemies.length; j++) {
-        const e = enemies[j];
-        if (e.dead) continue;
-        const rr = e.r + b.r;
-        if (segDist2(bx0, by0, b.x, b.y, e.x, e.y) < rr * rr) {
-          damageEnemy(e, b.dmg, b.x, b.y);
-          audio.sfx("hit");
-          if (!direct) direct = [];
-          direct.push(e);
+      let remove = b.life <= 0;
+      // V2.3 : les projectiles du joueur brisent les obstacles de la carte.
+      if (!remove && game.obstacles.length) {
+        const o = bulletObstacle(b, bx0, by0);
+        if (o) {
+          const roll = rollDamage(p, b.dmg);
+          if (b.kind === "missile") {
+            aoeExplode(b.x, b.y, b.splash || 60, roll.dmg, "#ffc24a", [], false, b.src);
+          } else {
+            damageObstacle(o, roll.dmg, b.x, b.y, b.src);
+            if (b.kind === "plasma" || b.kind === "cannon") {
+              if (b.kind === "plasma" && p.aoe > 0) aoeExplode(b.x, b.y, 50 * (1 + 0.16 * p.aoe), b.dmg * (0.4 + 0.1 * p.aoe) * dmgMulNow(p), "#ffb02e", [], true, b.src);
+              burst(b.x, b.y, b.color || COLORS.bullet, 3, 130);
+            }
+          }
+          remove = true;
         }
       }
-      if (direct) {
-        if (p.aoe > 0) explode(b.x, b.y, p, direct);
-        burst(b.x, b.y, b.cannon ? "#ffd166" : COLORS.bullet, 3, 120);
+      if (!remove) {
+        if (b.kind === "plasma" || b.kind === "cannon") {
+          // Ces projectiles blessent tous les ennemis traversés dans l'image, puis disparaissent.
+          let direct = null;
+          for (let j = 0; j < enemies.length; j++) {
+            const e = enemies[j];
+            if (e.dead) continue;
+            const rr = e.r + b.r;
+            if (segDist2(bx0, by0, b.x, b.y, e.x, e.y) < rr * rr) {
+              const roll = rollDamage(p, b.dmg);
+              damageEnemy(e, roll.dmg, b.x, b.y, roll.crit, b.src);
+              audio.sfx("hit");
+              if (!direct) direct = [];
+              direct.push(e);
+            }
+          }
+          if (direct) {
+            if (b.kind === "plasma" && p.aoe > 0) {
+              aoeExplode(b.x, b.y, 50 * (1 + 0.16 * p.aoe), b.dmg * (0.4 + 0.1 * p.aoe) * dmgMulNow(p), "#ffb02e", direct, true, b.src);
+            }
+            burst(b.x, b.y, b.color || COLORS.bullet, 3, 130);
+            remove = true;
+          }
+        } else if (b.kind === "nova") {
+          // Plasma Nova : traverse plusieurs ennemis et explose à chaque impact.
+          for (let j = 0; j < enemies.length; j++) {
+            const e = enemies[j];
+            if (e.dead || (b.hits && b.hits.indexOf(e) !== -1)) continue;
+            const rr = e.r + b.r;
+            if (segDist2(bx0, by0, b.x, b.y, e.x, e.y) < rr * rr) {
+              const roll = rollDamage(p, b.dmg);
+              damageEnemy(e, roll.dmg, b.x, b.y, roll.crit, b.src);
+              audio.sfx("hit");
+              if (b.hits) b.hits.push(e);
+              aoeExplode(b.x, b.y, 54 * (1 + 0.16 * p.aoe), roll.dmg * 0.5, "#ffb5ff", [e], true, b.src);
+              if (b.pierce-- <= 0) { remove = true; break; }
+            }
+          }
+        } else if (b.kind === "missile") {
+          for (let j = 0; j < enemies.length; j++) {
+            const e = enemies[j];
+            if (e.dead) continue;
+            const rr = e.r + b.r + 2;
+            if (dist2(b.x, b.y, e.x, e.y) < rr * rr) {
+              const roll = rollDamage(p, b.dmg);
+              aoeExplode(b.x, b.y, b.splash || 60, roll.dmg, "#ffc24a", [], false, b.src);
+              remove = true;
+              break;
+            }
+          }
+        }
+      }
+      if (remove) {
         bullets[i] = bullets[bullets.length - 1];
         bullets.pop();
       }
     }
   }
 
+  function applySap(p) {
+    p.sap = Math.max(p.sap || 0, 4);
+    if (game.floaters.length < 40) {
+      game.floaters.push({ x: p.x + rand(-10, 10), y: p.y - p.r - 14, text: "AFFAIBLI !", life: 0.9, max: 0.9, kind: "debuff" });
+    }
+    audio.sfx("sap");
+  }
+
+  function explodeEnemy(e, p) {
+    if (e.dead || e.exploded) return;
+    e.exploded = true;
+    e.fuse = 0;
+    e.hp = 0;
+    killEnemy(e);
+  }
+
   function hurtPlayer(dmg) {
     const p = game.player;
     if (p.invuln > 0) return false;
+    // V2.2 : Esquive (chance d'ignorer complètement un coup).
+    if (fx.dodge > 0 && Math.random() < fx.dodge) {
+      p.invuln = 0.3;
+      if (game.stats) game.stats.dodges++;
+      if (game.floaters.length < 40) {
+        game.floaters.push({ x: p.x + rand(-8, 8), y: p.y - p.r - 14, text: "ESQUIVE", life: 0.7, max: 0.7, kind: "dodge" });
+      }
+      return false;
+    }
+    // V2.2 : Blindage (-3 % de dégâts subis par rang depuis la V2.4).
+    if (fx.armor > 0) dmg *= 1 - fx.armor;
+    p.shieldTimer = 0;
+    // Le bouclier absorbe les dégâts avant la vie.
+    if (p.shield > 0) {
+      const absorbed = Math.min(p.shield, dmg);
+      p.shield -= absorbed;
+      dmg -= absorbed;
+      burst(p.x, p.y, "#7df9ff", 8, 180);
+      if (dmg <= 0) {
+        p.invuln = 0.35;
+        game.shake = Math.max(game.shake, 4);
+        game.flash = Math.max(game.flash, 0.15);
+        audio.sfx("shield");
+        return false;
+      }
+    }
     p.hp -= dmg;
-    p.invuln = 0.75;
+    if (game.stats) { game.stats.zoneDmg += dmg; game.stats.dmgTaken += dmg; }
+    p.invuln = 0.75 + fx.invuln;
     game.shake = Math.min(16, 6 + dmg * 0.3);
     game.flash = Math.max(game.flash, 0.25);
     burst(p.x, p.y, "#ff2e5b", 10, 200);
@@ -2507,7 +4442,7 @@
       }
       const rr = b.r + p.r;
       if (p.invuln <= 0 && segDist2(bx0, by0, b.x, b.y, p.x, p.y) < rr * rr) {
-        burst(b.x, b.y, "#c8ff4a", 6, 140);
+        burst(b.x, b.y, b.kind === "sniper" ? "#ff7d92" : b.kind === "burst" ? "#ff8fe0" : "#c8ff4a", 6, 140);
         if (hurtPlayer(b.dmg)) return;
         list[i] = list[list.length - 1];
         list.pop();
@@ -2520,6 +4455,30 @@
     const enemies = game.enemies;
     const sepRadius = 34;
     const sep2 = sepRadius * sepRadius;
+
+    // V2.5 : aura des Porteurs — les ennemis proches (hors boss) subissent 40 % de dégâts en moins.
+    const wardAura = [];
+    let hasWarden = false;
+    for (let i = 0; i < enemies.length; i++) {
+      const w = enemies[i];
+      if (!w.dead && w.type === "warden") { wardAura.push(w); hasWarden = true; }
+    }
+    for (let i = 0; i < enemies.length; i++) {
+      const o = enemies[i];
+      if (!o.dead) o.warded = false;
+    }
+    if (hasWarden) {
+      for (let i = 0; i < enemies.length; i++) {
+        const o = enemies[i];
+        if (o.dead || o.boss || o.type === "warden") continue;
+        for (let j = 0; j < wardAura.length; j++) {
+          const w = wardAura[j];
+          const ddx = o.x - w.x, ddy = o.y - w.y;
+          const wr = 170 + o.r;
+          if (ddx * ddx + ddy * ddy < wr * wr) { o.warded = true; break; }
+        }
+      }
+    }
 
     // Grille spatiale : la séparation ne compare qu'aux voisins proches.
     const cell = sepRadius;
@@ -2536,12 +4495,23 @@
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
       if (e.dead) continue;
+      // Brûlure (évolution Inferno) : dégâts réguliers sans recul.
+      if (e.burn > 0) {
+        e.burn -= dt;
+        if (e.burnDps > 0) damageEnemy(e, e.burnDps * dt, e.x, e.y, false, e.burnSrc);
+        if (e.dead) continue;
+      }
       const dx = p.x - e.x, dy = p.y - e.y;
       const d = Math.hypot(dx, dy) || 1;
 
       // Poursuite
       let vx = (dx / d) * e.speed;
       let vy = (dy / d) * e.speed;
+      if (e.stun > 0) {
+        e.stun -= dt;
+        if (e.boss) e.stun = 0;
+        else { vx *= 0.05; vy *= 0.05; }
+      }
 
       // Événement « CHARGE » : les Dardeurs foncent plus vite pendant quelques secondes.
       if (e.chargeTime > 0) {
@@ -2550,27 +4520,124 @@
         vy *= 1.85;
       }
 
-      // Attaques spéciales des boss : nova d'acide, ruée, renforts.
+      // Boss à phases (V2.1) : nouvelles attaques, zones dangereuses, vitesse accrue.
       if (e.boss && !game.zoneClear) {
+        const ratio = e.hp / e.maxHp;
+        const wantPhase = e.bossPhases === 3 ? (ratio > 0.65 ? 1 : ratio > 0.3 ? 2 : 3) : (ratio > 0.5 ? 1 : 2);
+        if (wantPhase > (e.bossPhase || 1)) {
+          e.bossPhase = wantPhase;
+          e.specialTimer = Math.min(e.specialTimer || 2, 1.2);
+          e.specialWindup = 0;
+          e.dashTime = 0;
+          e.spiralTime = 0;
+          e.flash = 0.3;
+          game.rings.push({ x: e.x, y: e.y, maxR: e.r * 4.2, life: 0.5, max: 0.5, color: e.color });
+          burst(e.x, e.y, e.color, 18, 260);
+          audio.sfx("phase");
+          showBanner((e.bossName || "BOSS") + " · PHASE " + e.bossPhase + " !", "boss");
+        }
+        const phase = e.bossPhase || 1;
         if (e.specialWindup > 0) {
           e.specialWindup -= dt;
           if (e.specialWindup <= 0) bossCastSpecial(e, p);
         } else {
-          e.specialTimer = (e.specialTimer === undefined ? 4 : e.specialTimer) - dt;
+          e.specialTimer = (e.specialTimer === undefined ? 3.4 : e.specialTimer) - dt;
           if (e.specialTimer <= 0) {
-            e.specialTimer = e.bossKind === "big" ? 4.4 : 5.4;
-            e.specialWindup = 0.6;
+            const base = e.bossKind === "big" ? 3.6 : 4.4;
+            e.specialTimer = Math.max(1.5, base - 0.45 * phase);
+            e.specialAttack = bossPickAttack(e);
+            e.specialWindup = e.specialAttack === "dash" ? 0.75 : 0.6;
             e.flash = 0.2;
           }
         }
-        if (e.dashTime > 0) {
+        if (e.spiralTime > 0) {
+          e.spiralTime -= dt;
+          vx *= 0.25;
+          vy *= 0.25;
+          e.spiralTick -= dt;
+          if (e.spiralTick <= 0) {
+            e.spiralTick = 0.085;
+            e.spiralAngle += 0.42;
+            for (let k = 0; k < 2; k++) {
+              const a = e.spiralAngle + k * Math.PI;
+              game.ebullets.push({
+                x: e.x + Math.cos(a) * (e.r + 4), y: e.y + Math.sin(a) * (e.r + 4),
+                vx: Math.cos(a) * 175, vy: Math.sin(a) * 175,
+                r: 5.5, dmg: Math.max(3, Math.round(e.dmg * 0.4)), life: 4.0, wob: rand(0, TAU), boss: true,
+              });
+            }
+          }
+        } else if (e.dashTime > 0) {
           e.dashTime -= dt;
-          const dk = e.bossKind === "big" ? 3.8 : 3.1;
+          const dk = (e.bossKind === "big" ? 3.4 : 2.9) + 0.25 * phase;
           vx = e.dashVX * e.speed * dk;
           vy = e.dashVY * e.speed * dk;
         } else if (e.specialWindup > 0) {
-          vx *= 0.15;
-          vy *= 0.15;
+          vx *= e.specialAttack === "dash" ? 0.08 : 0.15;
+          vy *= e.specialAttack === "dash" ? 0.08 : 0.15;
+        }
+        // Dernière phase : le boss s'enrage et se déplace un peu plus vite.
+        if (phase >= (e.bossPhases || 2)) { vx *= 1.18; vy *= 1.18; }
+      }
+
+      // Détonateur : s'approche, s'arrête, clignote puis explose (cercle rouge au sol).
+      if (e.type === "explosive") {
+        if (e.fuse > 0) {
+          e.fuse -= dt;
+          if (e.fuse <= 0) { explodeEnemy(e, p); continue; }
+          vx *= 0.15; vy *= 0.15;
+        } else if (d < e.r + p.r + 56) {
+          e.fuse = 0.6;
+          audio.sfx("fuse");
+        }
+      }
+
+      // Parasite : bonds périodiques vers le joueur.
+      if (e.type === "parasite") {
+        e.lungeTimer = (e.lungeTimer === undefined ? 2.4 : e.lungeTimer) - dt;
+        if (e.lungeTimer <= 0) {
+          e.lungeTimer = rand(2.6, 3.8);
+          e.lunge = 0.45;
+          e.flash = 0.15;
+        }
+        if (e.lunge > 0) {
+          e.lunge -= dt;
+          vx *= 1.9;
+          vy *= 1.9;
+        }
+      }
+
+      // Invocateur : reste à distance, prépare son sort puis appelle des sbires.
+      if (e.type === "summoner" && !game.zoneClear) {
+        if (d < 240) { vx = -vx; vy = -vy; }
+        else if (d < 360) {
+          const sdir = Math.sin(e.wob * 0.4) >= 0 ? 1 : -1;
+          vx = (-dy / d) * e.speed * 0.6 * sdir;
+          vy = (dx / d) * e.speed * 0.6 * sdir;
+        }
+        if (e.casting > 0) {
+          e.casting -= dt;
+          vx *= 0.1; vy *= 0.1;
+          if (e.casting <= 0) {
+            e.castTimer = rand(4.6, 6.0);
+            const cnt = 2 + (game.level >= 20 ? 1 : 0);
+            for (let k = 0; k < cnt; k++) {
+              if (game.enemies.length >= MAX_ENEMIES - 2) break;
+              const a = (k / cnt) * TAU + rand(-0.5, 0.5);
+              const mx = clamp(e.x + Math.cos(a) * (e.r + 26), 30, MAP_W - 30);
+              const my = clamp(e.y + Math.sin(a) * (e.r + 26), 30, MAP_H - 30);
+              const mob = spawnEnemyAt(Math.random() < 0.5 ? "fast" : "basic", mx, my, { noElite: true });
+              if (mob) mob.xp = 1;
+            }
+            game.rings.push({ x: e.x, y: e.y, maxR: e.r * 2.6, life: 0.3, max: 0.3, color: "#4ad7ff" });
+            audio.sfx("summon");
+          }
+        } else {
+          e.castTimer = (e.castTimer === undefined ? 2.6 : e.castTimer) - dt;
+          if (e.castTimer <= 0) {
+            e.casting = 0.75;
+            e.flash = 0.2;
+          }
         }
       }
 
@@ -2598,6 +4665,70 @@
             });
           }
         }
+      }
+
+      // V2.5 : ŒIL — garde ses distances, verrouille sa cible puis tire un projectile rapide.
+      if (e.type === "sniper" && !game.zoneClear) {
+        if (d < 290) { vx = -vx; vy = -vy; }
+        else if (d <= 560) { vx *= 0.35; vy *= 0.35; }
+        if (e.aimTime > 0) {
+          e.aimTime -= dt;
+          vx *= 0.1; vy *= 0.1;
+          if (e.aimTime <= 0) {
+            e.aimTime = 0;
+            const a = e.aimAng;
+            game.ebullets.push({
+              x: e.x + Math.cos(a) * (e.r + 6), y: e.y + Math.sin(a) * (e.r + 6),
+              vx: Math.cos(a) * 470, vy: Math.sin(a) * 470,
+              r: 4.5, dmg: Math.max(3, Math.round(e.dmg * 0.9)), life: 2.4, wob: rand(0, TAU), kind: "sniper",
+            });
+            audio.sfx("shoot");
+          }
+        } else {
+          e.shootTimer -= dt;
+          if (e.shootTimer <= 0) {
+            e.shootTimer = rand(2.9, 3.9);
+            if (d < 640) {
+              e.aimAng = Math.atan2(dy, dx);
+              e.aimTime = 0.95;
+              e.flash = 0.15;
+              audio.sfx("click");
+            }
+          }
+        }
+      }
+
+      // V2.5 : BÉLIER — s'immobilise, vise, puis charge en ligne droite.
+      if (e.type === "charger" && !game.zoneClear) {
+        if (e.windup > 0) {
+          e.windup -= dt;
+          vx *= 0.06; vy *= 0.06;
+          if (e.windup <= 0) {
+            e.dashTime = 0.55;
+            e.dashVX = e.lockDX; e.dashVY = e.lockDY;
+            e.flash = 0.2;
+            audio.sfx("fuse");
+          }
+        } else if (e.dashTime > 0) {
+          e.dashTime -= dt;
+          const dk = 3.2;
+          vx = e.dashVX * e.speed * dk;
+          vy = e.dashVY * e.speed * dk;
+        } else {
+          e.chargeCd = (e.chargeCd === undefined ? rand(1.8, 3.0) : e.chargeCd) - dt;
+          if (e.chargeCd <= 0 && d < 480) {
+            e.chargeCd = rand(3.0, 4.0);
+            e.lockDX = dx / d; e.lockDY = dy / d;
+            e.windup = 0.72;
+            e.flash = 0.2;
+            audio.sfx("click");
+          }
+        }
+      }
+
+      // V2.5 : PORTEUR — reste un peu en retrait pour couvrir les autres ennemis.
+      if (e.type === "warden" && !game.zoneClear) {
+        if (d < 150) { vx *= -0.5; vy *= -0.5; }
       }
 
       // Légère ondulation pour un mouvement organique
@@ -2639,14 +4770,22 @@
       // Les ennemis restent aussi dans la carte.
       e.x = clamp(e.x, e.r + 4, MAP_W - e.r - 4);
       e.y = clamp(e.y, e.r + 4, MAP_H - e.r - 4);
+      // V2.3 : les obstacles bloquent aussi les ennemis (sauf un boss en pleine ruée).
+      if (game.obstacles.length && !(e.boss && e.dashTime > 0)) {
+        pushOutOfObstacles(e);
+        e.x = clamp(e.x, e.r + 4, MAP_W - e.r - 4);
+        e.y = clamp(e.y, e.r + 4, MAP_H - e.r - 4);
+      }
 
       // Contact avec le joueur
       const rr = e.r + p.r;
       if (d < rr) {
         const wasInvuln = p.invuln > 0;
         if (hurtPlayer(e.dmg)) return;
+        if (!wasInvuln && e.type === "parasite") applySap(p);
         // Épines : l'ennemi qui touche le joueur reçoit des dégâts en retour.
-        if (!wasInvuln && p.thorns > 0 && !e.dead) damageEnemy(e, p.thorns, p.x, p.y);
+        // V2.4 : les épines montent avec le niveau (6 dégâts par rang, +8 % par niveau).
+        if (!wasInvuln && p.thorns > 0 && !e.dead) damageEnemy(e, p.thorns * (1 + 0.08 * (game.level - 1)), p.x, p.y);
         // Repousse l'ennemi pour éviter qu'il reste collé
         const ux = (e.x - p.x) / (d || 1), uy = (e.y - p.y) / (d || 1);
         const overlap = rr - d;
@@ -2698,6 +4837,108 @@
     }
   }
 
+  // ---------- V2.3 : obstacles destructibles de la carte ----------
+  // Génère les obstacles d'une carte : jamais près du joueur ni collés entre eux.
+  function generateObstacles(zone, px, py) {
+    const z = ((zone % Biomes.count) + Biomes.count) % Biomes.count;
+    const def = World.obstacleFor(z);
+    const list = [];
+    const count = 15;
+    const hpBase = Math.round(def.hp * (1 + z * 0.28));
+    let guard = 0;
+    while (list.length < count && guard++ < 500) {
+      const x = rand(70, MAP_W - 70), y = rand(70, MAP_H - 70);
+      if ((x - px) * (x - px) + (y - py) * (y - py) < 210 * 210) continue;
+      let ok = true;
+      for (let i = 0; i < list.length; i++) {
+        const dx = x - list[i].x, dy = y - list[i].y;
+        if (dx * dx + dy * dy < 150 * 150) { ok = false; break; }
+      }
+      if (!ok) continue;
+      list.push({ type: def.id, x, y, r: def.r, hp: hpBase, maxHp: hpBase, v: rand(0, TAU), flash: 0 });
+    }
+    return list;
+  }
+
+  // Repousse une entité (joueur ou ennemi) hors des obstacles, en glissant sur leur bord.
+  function pushOutOfObstacles(ent) {
+    const list = game.obstacles;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      if (o.hp <= 0) continue;
+      const rr = o.r + ent.r * 0.86;
+      const dx = ent.x - o.x, dy = ent.y - o.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= rr * rr) continue;
+      const d = Math.sqrt(d2);
+      const push = rr - d;
+      // Entité exactement au centre (apparition) : direction de repli arbitraire mais stable.
+      if (d < 0.01) { ent.x += push; continue; }
+      ent.x += (dx / d) * push;
+      ent.y += (dy / d) * push;
+    }
+  }
+
+  // Premier obstacle touché par un projectile pendant son déplacement (bx0,by0) -> (b.x,b.y).
+  function bulletObstacle(b, bx0, by0) {
+    const list = game.obstacles;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      if (o.hp <= 0) continue;
+      const rr = o.r * 0.9 + b.r;
+      if (segDist2(bx0, by0, b.x, b.y, o.x, o.y) < rr * rr) return o;
+    }
+    return null;
+  }
+
+  function damageObstacle(o, amount, fromX, fromY, src) {
+    if (!o || o.hp <= 0 || amount <= 0) return;
+    o.hp -= amount;
+    o.flash = 0.12;
+    if (o.hp <= 0) {
+      o.hp = 0;
+      destroyObstacle(o);
+    }
+  }
+
+  // Obstacle détruit : éclats, pièces, soin éventuel et explosion pour l'obsidienne.
+  function destroyObstacle(o) {
+    const def = World.OBSTACLES[o.type] || World.OBSTACLES.bush;
+    if (game.stats) game.stats.obstaclesBroken++;
+    burst(o.x, o.y, def.color, 14, 240);
+    game.rings.push({ x: o.x, y: o.y, maxR: o.r * 2.2, life: 0.3, max: 0.3, color: def.color });
+    if (game.shake < 4) game.shake = 4;
+    audio.sfx(def.explode ? "explode" : "kill");
+    const drop = def.coins ? Math.floor(rand(def.coins[0], def.coins[1] + 0.999)) : 0;
+    if (drop > 0) spawnCoins(o.x, o.y, drop);
+    if (def.heal) spawnHeal(o.x + 14, o.y + 10, def.heal);
+    if (def.explode) {
+      // La roche d'obsidienne libère une onde de choc qui blesse les ennemis proches.
+      aoeExplode(o.x, o.y, def.explode, Math.max(8, Math.round(14 + game.zone * 4)), "#ff8a3a", [], true);
+    }
+  }
+
+  function drawObstacles(cam) {
+    const list = game.obstacles;
+    if (!list || !list.length) return;
+    const pad = 70;
+    const minX = cam.x - view.w / 2 - pad, maxX = cam.x + view.w / 2 + pad;
+    const minY = cam.y - view.h / 2 - pad, maxY = cam.y + view.h / 2 + pad;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      if (o.hp <= 0 || o.x < minX || o.x > maxX || o.y < minY || o.y > maxY) continue;
+      World.drawObstacle(ctx, o, game.time);
+    }
+  }
+
+  // Fleur de vie : soin ramassé en marchant dessus (expire après 12 s).
+  function spawnHeal(x, y, value) {
+    game.pickups.push({
+      kind: "heal", x: clamp(x, 30, MAP_W - 30), y: clamp(y, 30, MAP_H - 40),
+      vx: 0, vy: 0, age: 1, spin: rand(0, TAU), value: Math.max(1, Math.round(value)), ttl: 12,
+    });
+  }
+
   // ---------- Pièces lâchées par les boss ----------
   function spawnCoins(x, y, count) {
     for (let i = 0; i < count; i++) {
@@ -2715,6 +4956,23 @@
     const list = game.pickups;
     for (let i = list.length - 1; i >= 0; i--) {
       const c = list[i];
+      // V2.3 : fleurs de vie (soin) : se ramassent en marchant dessus, expirent après 12 s.
+      if (c.kind === "heal") {
+        c.spin += dt * 3;
+        c.ttl = (c.ttl || 0) - dt;
+        const hr = p.r + 18;
+        if (p.hp > 0 && p.hp < p.maxHp && dist2(c.x, c.y, p.x, p.y) < hr * hr) {
+          p.hp = Math.min(p.maxHp, p.hp + c.value);
+          if (game.floaters.length < 40) game.floaters.push({ x: c.x, y: c.y - 16, text: "+" + c.value + " PV", life: 0.85, max: 0.85, kind: "dodge" });
+          audio.sfx("heal");
+          burst(c.x, c.y, "#8dffc0", 7, 130);
+          list[i] = list[list.length - 1];
+          list.pop();
+          continue;
+        }
+        if (c.ttl <= 0) { list[i] = list[list.length - 1]; list.pop(); }
+        continue;
+      }
       c.age += dt;
       c.spin += dt * 6;
       if (c.age < 0.45) {
@@ -2746,29 +5004,58 @@
 
   function update(dt) {
     game.time += dt;
+    if (metaDirty) {
+      metaSaveTimer -= dt;
+      if (metaSaveTimer <= 0) { metaSaveTimer = 2; saveMeta(); }
+    }
     if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 40);
     if (game.flash > 0) game.flash = Math.max(0, game.flash - dt * 2.2);
+    // V2.3 : durée des bonus temporaires, rafale de neige et éclat des obstacles.
+    if (game.bonusTime > 0) {
+      game.bonusTime -= dt;
+      if (game.bonusTime <= 0) {
+        const was = game.bonusKind;
+        game.bonusTime = 0;
+        game.bonusKind = "";
+        if (was) showToast("FIN DU BONUS · " + (BONUS_TITLES[was] || ""));
+      }
+    }
+    if (game.gale > 0) game.gale = Math.max(0, game.gale - dt);
+    for (let i = 0; i < game.obstacles.length; i++) {
+      if (game.obstacles[i].flash > 0) game.obstacles[i].flash = Math.max(0, game.obstacles[i].flash - dt);
+    }
 
     updatePlayer(dt);
     updateTutorial(dt);
     updateSpawning(dt);
-    // Événements de fin de partie : encerclement et charge (après le niveau 10).
-    if (!game.zoneClear && game.level > 10 && !(tutorial && tutorial.active) && !hasLiveBoss()) {
-      game.eventTimer -= dt;
-      if (game.eventTimer <= 0) {
-        game.eventTimer = Math.max(18, 34 - game.zone * 2 + rand(-3, 5));
-        triggerEvent(game.eventKind);
-        game.eventKind = game.eventKind === "encircle" ? "charge" : "encircle";
+    // V2.3 : événements aléatoires (dès le niveau 6) et mécanique propre au biome.
+    if (!game.zoneClear && !(tutorial && tutorial.active) && !hasLiveBoss()) {
+      if (game.level >= 6) {
+        game.eventTimer -= dt;
+        if (game.eventTimer <= 0) {
+          const kind = pickEvent(game.zone);
+          triggerEvent(kind);
+          game.eventTimer = Math.max(15, 30 - game.zone * 1.5 + rand(-4, 5)) + (kind === "miniboss" ? 10 : 0);
+        }
       }
+      game.biomeTimer -= dt;
+      if (game.biomeTimer <= 0) {
+        triggerBiomeMechanic(game.zone, game.player);
+        game.biomeTimer = Math.max(11, 20 - game.zone * 0.5 + rand(-2, 3));
+      }
+      if (game.stormTime > 0) updateStorm(dt);
     }
     updateEnemies(dt);
     if (state !== "playing") return; // game over pendant la mise à jour
+    updateHazards(dt);
+    if (state !== "playing") return;
     updateBullets(dt);
     updateEnemyBullets(dt);
     if (state !== "playing") return; // game over, choix de niveau ou fin de carte
     updateBlasts();
     updateCannons(dt);
     updateRings(dt);
+    updateBeams(dt);
     updateParticles(dt);
     updateFloaters(dt);
     updatePickups(dt);
@@ -2815,9 +5102,19 @@
     el.bossHud.classList.toggle("mini", !!boss && !anyBig);
     if (boss) {
       el.bossFill.style.width = clamp((boss.hp / boss.maxHp) * 100, 0, 100) + "%";
-      const kindLabel = anyBig ? "GROS BOSS" : "MINI-BOSS";
-      el.bossLabel.textContent = bossTotal > 1 ? kindLabel + " ×" + bossTotal : kindLabel;
+      const kindLabel = boss.bossName || (anyBig ? "GROS BOSS" : "MINI-BOSS");
+      const phaseTxt = boss.bossPhases > 1 ? " · P" + (boss.bossPhase || 1) + "/" + boss.bossPhases : "";
+      el.bossLabel.textContent = kindLabel + phaseTxt + (bossTotal > 1 ? " ×" + bossTotal : "");
       if (el.bossHpText) el.bossHpText.textContent = Math.max(0, Math.ceil(boss.hp)) + " / " + Math.ceil(boss.maxHp);
+    }
+    // V2.3 : étiquette du bonus temporaire en cours, sinon de la rafale de neige.
+    if (el.bonusTag) {
+      const showBonus = game.bonusTime > 0 && !!BONUS_TITLES[game.bonusKind];
+      const showGale = !showBonus && game.gale > 0;
+      el.bonusTag.classList.toggle("hidden", !showBonus && !showGale);
+      el.bonusTag.classList.toggle("gale", showGale);
+      if (showBonus) el.bonusTag.textContent = "BONUS · " + BONUS_TITLES[game.bonusKind] + " · " + Math.ceil(game.bonusTime) + " s";
+      else if (showGale) el.bonusTag.textContent = "RAFALE DE NEIGE · " + Math.ceil(game.gale) + " s";
     }
   }
 
@@ -2848,13 +5145,16 @@
     ctx.fillStyle = pattern;
     ctx.fillRect(left, top, right - left, bottom - top);
     biome.drawDecor(ctx, left, top, right, bottom, game.time);
+    // V2.3 : ambiance animée propre au biome (lucioles, flocons, braises...).
+    if (World) World.drawAmbient(ctx, left, top, right, bottom, idx, game.time);
     ctx.restore();
-    // Bordure néon de la carte.
+    // Bordure néon de la carte (sans flou : plus léger à dessiner).
     ctx.save();
-    ctx.strokeStyle = "rgba(0, 240, 255, 0.9)";
+    ctx.strokeStyle = "rgba(0, 240, 255, 0.28)";
+    ctx.lineWidth = 12 / viewScale;
+    ctx.strokeRect(0, 0, MAP_W, MAP_H);
+    ctx.strokeStyle = "rgba(120, 250, 255, 0.95)";
     ctx.lineWidth = 4 / viewScale;
-    ctx.shadowColor = "#00f0ff";
-    ctx.shadowBlur = 16;
     ctx.strokeRect(0, 0, MAP_W, MAP_H);
     ctx.restore();
   }
@@ -2870,6 +5170,102 @@
     ctx.shadowColor = "transparent";
   }
 
+  // Zones dangereuses (V2.3) : cercle d'alerte qui se remplit puis, selon le type :
+  // flaque persistante, zone radioactive, sables mouvants, éclair de visée.
+  function drawHazards() {
+    const list = game.hazards;
+    if (!list || !list.length) return;
+    const t = game.time;
+    ctx.save();
+    for (const h of list) {
+      if (h.delay > 0) {
+        const k = 1 - clamp(h.delay / h.maxDelay, 0, 1);
+        const pulse = 0.5 + 0.5 * Math.sin(t * 16 + h.x * 0.05);
+        ctx.globalAlpha = 0.16 + 0.12 * k;
+        ctx.fillStyle = h.color;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 0.55 + 0.35 * pulse;
+        ctx.strokeStyle = h.color;
+        ctx.lineWidth = h.kind === "bolt" ? 2.5 : 3;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r, 0, TAU);
+        ctx.stroke();
+        ctx.globalAlpha = 0.7;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r * clamp(k, 0.06, 1), 0, TAU);
+        ctx.stroke();
+        if (h.kind === "bolt") {
+          // Croix lumineuse au centre : l'éclair va tomber ici.
+          ctx.globalAlpha = 0.5 + 0.4 * k;
+          ctx.strokeStyle = "#f2ffff";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(h.x - 8, h.y - 8); ctx.lineTo(h.x + 8, h.y + 8);
+          ctx.moveTo(h.x + 8, h.y - 8); ctx.lineTo(h.x - 8, h.y + 8);
+          ctx.stroke();
+        }
+      } else if (h.kind === "rad") {
+        // Zone radioactive : flaque, anneau pointillé tournant, bulles.
+        const a = Math.min(1, clamp(h.life / (h.maxLife || 1), 0, 1) * 3);
+        ctx.globalAlpha = 0.22 + 0.07 * Math.sin(t * 5 + h.x * 0.03);
+        ctx.fillStyle = h.color;
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.7 * a;
+        ctx.strokeStyle = h.color;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 8]);
+        ctx.lineDashOffset = -t * 26;
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r - 3, 0, TAU); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.32 * a;
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r * 0.55, 0, TAU); ctx.stroke();
+        for (let i = 0; i < 4; i++) {
+          const ang = i * 1.57 + h.x;
+          const rr = h.r * 0.45 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.7));
+          ctx.globalAlpha = 0.4 * a;
+          ctx.beginPath(); ctx.arc(h.x + Math.cos(ang) * rr, h.y + Math.sin(ang) * rr, 4 + (i % 2) * 2, 0, TAU); ctx.stroke();
+        }
+      } else if (h.kind === "slow") {
+        // Sables mouvants : disque ocre et spirale tournante.
+        const a = Math.min(1, clamp(h.life / (h.maxLife || 1), 0, 1) * 3);
+        ctx.globalAlpha = 0.3 + 0.06 * Math.sin(t * 4 + h.x);
+        ctx.fillStyle = h.color;
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.75 * a;
+        ctx.strokeStyle = "#8a5a1c";
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 3; i++) {
+          const r0 = h.r * (0.25 + i * 0.26);
+          const st = t * (1.2 - i * 0.25) + i * 2.1;
+          ctx.beginPath(); ctx.arc(h.x, h.y, r0, st, st + 1.9); ctx.stroke();
+        }
+        ctx.globalAlpha = 0.5 * a;
+        ctx.strokeStyle = h.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.stroke();
+      } else {
+        // Flaque persistante (champ de boss, lave).
+        const a = clamp(h.life / (h.maxLife || 1), 0, 1);
+        ctx.globalAlpha = 0.26 + 0.08 * Math.sin(t * 6 + h.x * 0.03);
+        ctx.fillStyle = h.color;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 0.65 * a;
+        ctx.strokeStyle = h.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r * (0.5 + 0.46 * a), 0, TAU);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawEnemy(e) {
     // Élite : anneau doré pulsant. Boss qui prépare une attaque : anneau d'alerte.
     if (e.elite) {
@@ -2877,8 +5273,6 @@
       ctx.save();
       ctx.strokeStyle = "rgba(255, 210, 74, " + (0.55 + 0.35 * pulse).toFixed(3) + ")";
       ctx.lineWidth = 2.6;
-      ctx.shadowColor = "#ffd24a";
-      ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.arc(e.x, e.y, e.r + 5 + pulse * 2, 0, TAU);
       ctx.stroke();
@@ -2889,10 +5283,70 @@
       ctx.save();
       ctx.strokeStyle = "rgba(255, 60, 120, " + (0.5 + 0.5 * k).toFixed(3) + ")";
       ctx.lineWidth = 3;
-      ctx.shadowColor = "#ff2e5b";
-      ctx.shadowBlur = 14;
       ctx.beginPath();
       ctx.arc(e.x, e.y, e.r + 18 - k * 12, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Détonateur : cercle rouge clignotant pendant la mèche (zone de l'explosion).
+    if (e.fuse > 0) {
+      const fl = 0.5 + 0.5 * Math.sin(game.time * 30);
+      ctx.save();
+      ctx.globalAlpha = 0.2 + 0.25 * fl;
+      ctx.fillStyle = "#ff5a3a";
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, 86, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 0.85;
+      ctx.strokeStyle = "#ff8a3a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, 86, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Boss : télégraphe de la ruée et aura des phases 2+.
+    if (e.boss) {
+      if (e.specialWindup > 0 && e.specialAttack === "dash") {
+        const dx = e.dashVX || 0, dy = e.dashVY || 0;
+        ctx.save();
+        ctx.globalAlpha = 0.2 + 0.16 * (0.5 + 0.5 * Math.sin(game.time * 24));
+        ctx.strokeStyle = e.color || "#ff2e5b";
+        ctx.lineWidth = 26;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x + dx * 430, e.y + dy * 430);
+        ctx.stroke();
+        ctx.globalAlpha = 0.75;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x + dx * 430, e.y + dy * 430);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if ((e.bossPhase || 1) >= 2) {
+        const pulse = 0.5 + 0.5 * Math.sin(game.time * 7 + e.wob);
+        ctx.save();
+        ctx.globalAlpha = 0.35 + 0.3 * pulse;
+        ctx.strokeStyle = "#ffef8a";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r + 12 + pulse * 4, game.time * 1.5, game.time * 1.5 + TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    // Invocateur : cercle de sort pendant l'invocation.
+    if (e.type === "summoner" && e.casting > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.7;
+      ctx.strokeStyle = "#4ad7ff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r + 12 + (0.75 - e.casting) * 22, 0, TAU);
       ctx.stroke();
       ctx.restore();
     }
@@ -2911,6 +5365,26 @@
   function drawPickups() {
     if (!game.pickups.length) return;
     for (const c of game.pickups) {
+      // V2.3 : fleur de vie (croix verte pulsante, clignote quand elle va expirer).
+      if (c.kind === "heal") {
+        const blink = c.ttl < 3 && Math.floor(c.ttl * 8) % 2 === 0;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        const hp = 1 + 0.1 * Math.sin(c.spin * 2);
+        ctx.scale(hp, hp);
+        ctx.globalAlpha = blink ? 0.4 : 1;
+        ctx.fillStyle = "rgba(57, 255, 136, 0.22)";
+        ctx.beginPath(); ctx.arc(0, 0, 19, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#8dffc0";
+        ctx.fillRect(-4, -11, 8, 22);
+        ctx.fillRect(-11, -4, 22, 8);
+        ctx.strokeStyle = "#1f9a5a";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-4, -11, 8, 22);
+        ctx.strokeRect(-11, -4, 22, 8);
+        ctx.restore();
+        continue;
+      }
       const pulse = 1 + 0.12 * Math.sin(c.spin);
       ctx.save();
       ctx.translate(c.x, c.y);
@@ -2944,11 +5418,18 @@
     ctx.save();
     ctx.strokeStyle = "rgba(125, 249, 255, " + (0.55 + pulse * 0.3).toFixed(3) + ")";
     ctx.lineWidth = 2.2 / viewScale;
-    ctx.shadowColor = "#00e5ff";
-    ctx.shadowBlur = 9;
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, TAU);
     ctx.stroke();
+    // Bouclier (amélioration) : arc cyan proportionnel à la réserve restante.
+    if (p.shield > 0 && p.shieldMax > 0) {
+      const k = clamp(p.shield / p.shieldMax, 0, 1);
+      ctx.strokeStyle = "rgba(125, 249, 255, " + (0.45 + 0.35 * k).toFixed(3) + ")";
+      ctx.lineWidth = 4.5 / viewScale;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 2.05, -Math.PI / 2, -Math.PI / 2 + TAU * k);
+      ctx.stroke();
+    }
     // Bouclier visible pendant l'invincibilité temporaire.
     if (p.invuln > 0) {
       ctx.strokeStyle = "rgba(255, 255, 255, " + (0.55 + 0.35 * pulse).toFixed(3) + ")";
@@ -2958,6 +5439,24 @@
       ctx.arc(p.x, p.y, p.r * 2.5, game.time * 3, game.time * 3 + TAU);
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+    // Affaibli par un parasite : anneau violet en pointillés.
+    if (p.sap > 0) {
+      ctx.strokeStyle = "rgba(200, 107, 255, 0.9)";
+      ctx.lineWidth = 3 / viewScale;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 1.75, -game.time * 2, -game.time * 2 + TAU);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // Surcharge (récompense de boss) : anneau doré.
+    if (p.surge > 0) {
+      ctx.strokeStyle = "rgba(255, 210, 74, " + (0.5 + 0.3 * pulse).toFixed(3) + ")";
+      ctx.lineWidth = 3 / viewScale;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 2.3, 0, TAU);
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -2976,7 +5475,6 @@
       ctx.beginPath();
       ctx.ellipse(0, 9, 8, 3, 0, 0, TAU);
       ctx.fill();
-      glow("#00d5f0", 10);
       ctx.rotate(p.cannonAim[i] || 0);
       ctx.lineCap = "round";
       ctx.strokeStyle = "#0c3b5e";
@@ -3008,62 +5506,159 @@
       ctx.fill();
       ctx.restore();
     }
-    noGlow();
   }
 
-  function drawBullet(b) {
-    glow(b.cannon ? "#ffd166" : COLORS.bullet, 14);
-    ctx.strokeStyle = b.cannon ? "#ffd166" : COLORS.bullet;
-    ctx.lineWidth = b.cannon ? 3 : 3.5;
+  // Halos pré-dessinés : même rendu néon qu'un flou, sans le coût du shadowBlur.
+  const glowCache = new Map();
+  function glowSprite(color, radius) {
+    const key = color + "|" + radius;
+    let s = glowCache.get(key);
+    if (!s) {
+      const size = Math.max(12, Math.ceil(radius * 2));
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const g = c.getContext("2d");
+      const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      gr.addColorStop(0, color);
+      gr.addColorStop(0.35, color + "99");
+      gr.addColorStop(1, color + "00");
+      g.fillStyle = gr;
+      g.fillRect(0, 0, size, size);
+      s = c;
+      glowCache.set(key, s);
+    }
+    return s;
+  }
+
+  function drawBullets() {
+    const list = game.bullets;
+    if (!list.length) return;
+    ctx.save();
     ctx.lineCap = "round";
-    const k = 0.045;
+    for (const b of list) {
+      const col = b.color || (b.kind === "cannon" ? "#ffd166" : COLORS.bullet);
+      const gs = 17;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.drawImage(glowSprite(col, 16), b.x - gs, b.y - gs, gs * 2, gs * 2);
+      ctx.globalCompositeOperation = "source-over";
+      const k = b.kind === "missile" ? 0.04 : 0.045;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = b.kind === "missile" ? 4 : 3.2;
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x - b.vx * k, b.y - b.vy * k);
+      ctx.stroke();
+      if (b.kind === "missile") {
+        const sp = 600;
+        ctx.fillStyle = "#ffe9b0";
+        ctx.beginPath();
+        ctx.moveTo(b.x + (b.vx / sp) * 9, b.y + (b.vy / sp) * 9);
+        ctx.lineTo(b.x - (b.vy / sp) * 7, b.y + (b.vx / sp) * 7);
+        ctx.lineTo(b.x + (b.vy / sp) * 7, b.y - (b.vx / sp) * 7);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r * 0.7, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function strokePolyline(pts) {
     ctx.beginPath();
-    ctx.moveTo(b.x, b.y);
-    ctx.lineTo(b.x - b.vx * k, b.y - b.vy * k);
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
     ctx.stroke();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.r * 0.7, 0, TAU);
-    ctx.fill();
-    noGlow();
+  }
+
+  function drawBeams() {
+    const list = game.beams;
+    if (!list || !list.length) return;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.globalCompositeOperation = "lighter";
+    for (const b of list) {
+      const a = clamp(b.life / b.max, 0, 1);
+      if (b.pts) {
+        // Éclair : trait large translucide puis cœur blanc.
+        ctx.strokeStyle = b.color;
+        ctx.globalAlpha = a * 0.4;
+        ctx.lineWidth = b.width * 3;
+        strokePolyline(b.pts);
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = "#f2ffff";
+        ctx.lineWidth = b.width;
+        strokePolyline(b.pts);
+      } else {
+        // Laser : rayon droit.
+        ctx.strokeStyle = b.color;
+        ctx.globalAlpha = a * 0.35;
+        ctx.lineWidth = b.width * 3.4;
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = "#fff0ff";
+        ctx.lineWidth = b.width;
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 
   function drawEnemyBullets() {
-    if (!game.ebullets.length) return;
-    for (const b of game.ebullets) {
+    const list = game.ebullets;
+    if (!list.length) return;
+    ctx.save();
+    for (const b of list) {
       const pulse = 1 + 0.15 * Math.sin(b.wob + game.time * 10);
-      glow(b.boss ? "#ff2bd6" : "#9bff3a", 16);
-      ctx.fillStyle = b.boss ? "#ff5ad0" : "#c8ff4a";
+      // V2.5 : couleurs propres aux tirs de l'Œil et aux éclats de l'Éclateur.
+      const kind = b.kind || "";
+      const col = kind === "sniper" ? "#ff5470" : kind === "burst" ? "#ff5fd2" : b.boss ? "#ff2bd6" : "#9bff3a";
+      const gs = b.r * 3.2 * pulse;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.drawImage(glowSprite(col, 16), b.x - gs, b.y - gs, gs * 2, gs * 2);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = kind === "sniper" ? "#ff9aab" : kind === "burst" ? "#ffa8e8" : b.boss ? "#ff5ad0" : "#c8ff4a";
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r * pulse, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = b.boss ? "#7a0b63" : "#3d9a12";
+      ctx.fillStyle = kind === "sniper" ? "#7a0b1e" : kind === "burst" ? "#7a0b5c" : b.boss ? "#7a0b63" : "#3d9a12";
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r * 0.45, 0, TAU);
       ctx.fill();
     }
-    noGlow();
+    ctx.restore();
   }
 
   function drawRings() {
+    if (!game.rings.length) return;
+    ctx.save();
     for (const r of game.rings) {
       const q = clamp(1 - r.life / r.max, 0, 1);
       const rad = 10 + (r.maxR - 10) * (1 - Math.pow(1 - q, 2));
-      ctx.globalAlpha = clamp(r.life / r.max, 0, 1);
-      glow("#ffb02e", 14);
-      ctx.strokeStyle = "#ffd166";
-      ctx.lineWidth = 4;
+      const a = clamp(r.life / r.max, 0, 1);
+      const col = r.color || "#ffd166";
+      ctx.strokeStyle = col;
+      ctx.globalAlpha = a * 0.3;
+      ctx.lineWidth = 9;
       ctx.beginPath();
       ctx.arc(r.x, r.y, rad, 0, TAU);
       ctx.stroke();
-      ctx.strokeStyle = "#ff7a1f";
-      ctx.lineWidth = 2;
+      ctx.globalAlpha = a;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, rad, 0, TAU);
+      ctx.stroke();
+      ctx.globalAlpha = a * 0.6;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(r.x, r.y, rad * 0.72, 0, TAU);
       ctx.stroke();
     }
-    ctx.globalAlpha = 1;
-    noGlow();
+    ctx.restore();
   }
 
   function drawParticles() {
@@ -3081,20 +5676,25 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 4;
     ctx.strokeStyle = "rgba(5, 3, 15, 0.9)";
     for (const f of game.floaters) {
       const a = clamp(f.life / f.max, 0, 1);
       ctx.globalAlpha = Math.min(1, a * 1.8);
-      if (f.kind === "dmg") {
-        ctx.font = "900 19px 'Trebuchet MS', 'Segoe UI', sans-serif";
-        ctx.shadowColor = "#ff7a1f";
-        ctx.shadowBlur = 8;
+      if (f.kind === "crit") {
+        ctx.font = "900 25px 'Trebuchet MS', 'Segoe UI', sans-serif";
+        ctx.fillStyle = "#ffef8a";
+      } else if (f.kind === "debuff") {
+        ctx.font = "900 17px 'Trebuchet MS', 'Segoe UI', sans-serif";
+        ctx.fillStyle = "#e0a8ff";
+      } else if (f.kind === "dodge") {
+        ctx.font = "900 17px 'Trebuchet MS', 'Segoe UI', sans-serif";
+        ctx.fillStyle = "#7df9ff";
+      } else if (f.kind === "dmg") {
+        ctx.font = "900 18px 'Trebuchet MS', 'Segoe UI', sans-serif";
         ctx.fillStyle = "#ffe066";
       } else {
-        ctx.font = "800 20px 'Trebuchet MS', 'Segoe UI', sans-serif";
-        ctx.shadowColor = "#00e5ff";
-        ctx.shadowBlur = 10;
+        ctx.font = "800 19px 'Trebuchet MS', 'Segoe UI', sans-serif";
         ctx.fillStyle = "#c8fdff";
       }
       ctx.strokeText(f.text, f.x, f.y);
@@ -3129,8 +5729,9 @@
       x: clamp(game.player.x, minCamX, maxCamX),
       y: clamp(game.player.y, minCamY, maxCamY),
     };
-    const sx = game.shake > 0 ? rand(-game.shake, game.shake) * 0.4 : 0;
-    const sy = game.shake > 0 ? rand(-game.shake, game.shake) * 0.4 : 0;
+    // V2.4 : intensité de la secousse réglable (Paramètres > Confort).
+    const sx = game.shake > 0 && comfort.shake > 0 ? rand(-game.shake, game.shake) * 0.4 * comfort.shake : 0;
+    const sy = game.shake > 0 && comfort.shake > 0 ? rand(-game.shake, game.shake) * 0.4 * comfort.shake : 0;
 
     ctx.save();
     ctx.translate(W / 2 + sx, H / 2 + sy);
@@ -3138,10 +5739,13 @@
     ctx.translate(-cam.x, -cam.y);
 
     drawGround(cam);
+    drawObstacles(cam);
+    drawHazards();
     for (const e of game.enemies) drawEnemy(e);
+    drawBeams();
     drawRings();
     drawPickups();
-    for (const b of game.bullets) drawBullet(b);
+    drawBullets();
     drawEnemyBullets();
     drawCannons();
     drawPlayerMarker(game.player);
@@ -3151,8 +5755,9 @@
 
     ctx.restore();
 
-    if (game.flash > 0) {
-      ctx.fillStyle = `rgba(255, 60, 140, ${Math.min(0.35, game.flash * 0.35)})`;
+    if (game.flash > 0 && comfort.flash > 0) {
+      // V2.4 : flashs atténuables (Paramètres > Confort).
+      ctx.fillStyle = `rgba(255, 60, 140, ${Math.min(0.35, game.flash * 0.35) * comfort.flash})`;
       ctx.fillRect(0, 0, W, H);
     }
     ctx.fillStyle = vignette;
@@ -3196,9 +5801,9 @@
       mmCtx.arc(e.x * sx, e.y * sy, r, 0, TAU);
       mmCtx.fill();
     }
-    // Pièces en jaune.
-    mmCtx.fillStyle = "#ffd24a";
+    // Pièces en jaune, fleurs de vie en vert (V2.3).
     for (const p of game.pickups) {
+      mmCtx.fillStyle = p.kind === "heal" ? "#39ff88" : "#ffd24a";
       mmCtx.beginPath();
       mmCtx.arc(p.x * sx, p.y * sy, 2, 0, TAU);
       mmCtx.fill();
@@ -3215,6 +5820,20 @@
   }
 
   // ---------- Boucle principale ----------
+  // Qualité adaptative : si une image prend trop de temps, on réduit la résolution
+  // de rendu (le CSS garde la même taille). On remonte ensuite si ça redevient fluide.
+  const DPR_STEPS = [1, 0.82, 0.68, 0.56];
+  let qualityIdx = 0;
+  let perfTime = 0, perfFrames = 0, perfGood = 0;
+  let forceRender = true;
+  let menuFrame = 0;
+
+  function applyQuality() {
+    dprMul = DPR_STEPS[qualityIdx];
+    resize();
+    forceRender = true;
+  }
+
   function frame(now) {
     requestAnimationFrame(frame);
 
@@ -3231,6 +5850,24 @@
         update(step);
         left -= step;
       }
+      if (state === "playing" && realDt > 0) {
+        perfTime += realDt;
+        perfFrames++;
+        if (perfTime >= 1.4) {
+          const avg = perfTime / perfFrames;
+          perfTime = 0;
+          perfFrames = 0;
+          if (avg > 0.024 && qualityIdx < DPR_STEPS.length - 1) {
+            qualityIdx++;
+            perfGood = 0;
+            applyQuality();
+          } else if (avg < 0.0178 && qualityIdx > 0) {
+            if (++perfGood >= 3) { qualityIdx--; perfGood = 0; applyQuality(); }
+          } else {
+            perfGood = 0;
+          }
+        }
+      }
 
       hudTimer -= realDt;
       if (hudTimer <= 0) {
@@ -3244,6 +5881,7 @@
         if (autoSaveTimer <= 0) {
           autoSaveTimer = 5;
           saveRun("playing");
+          if (metaDirty) saveMeta();
         }
       }
     } else {
@@ -3253,9 +5891,12 @@
         updateParticles(1 / 60);
         updateFloaters(1 / 60);
       }
-      if (state === "start") drawRival(now);
+      // Hors jeu, le décor est fixe : on ne le redessine qu'au ralenti (10 images/s).
+      menuFrame = (menuFrame + 1) % 6;
+      if (menuFrame !== 0 && !forceRender) return;
     }
 
+    forceRender = false;
     render();
   }
 

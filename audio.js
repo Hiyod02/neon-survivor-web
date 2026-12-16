@@ -37,6 +37,9 @@
   const MIN_GAP = {
     shoot: 0.055, cannon: 0.075, hit: 0.045, kill: 0.05,
     explode: 0.075, hurt: 0.12, click: 0.03, coin: 0.035,
+    flame: 0.16, laser: 0.08, missile: 0.09, chain: 0.08,
+    shield: 0.18, evolve: 0.2,
+    fuse: 0.09, summon: 0.15, phase: 0.2, hazard: 0.12, sap: 0.15,
   };
 
   // ---------- Musique : petit morceau synthwave en boucle ----------
@@ -317,6 +320,67 @@
       case "gameover":
         [392, 349.23, 293.66, 220, 164.81].forEach((f, i) =>
           note(out, f, t + i * 0.16, 0.42, "triangle", 0.18));
+        break;
+      // V2.0 : sons des nouvelles armes et des évolutions.
+      case "flame":
+        noise(out, t, 0.16, 0.13, "bandpass", 760, 240, 0.9);
+        noise(out, t, 0.12, 0.05, "lowpass", 500, 180, 0.6);
+        break;
+      case "laser":
+        note(out, 1750, t, 0.2, "sawtooth", 0.11, { to: 240, lp: 2800 });
+        note(out, 2400, t, 0.06, "square", 0.05, { to: 900, lp: 3200 });
+        noise(out, t, 0.08, 0.07, "highpass", 4200, 0, 0.8);
+        break;
+      case "missile":
+        note(out, 240, t, 0.22, "sawtooth", 0.11, { to: 640, lp: 1500 });
+        noise(out, t, 0.24, 0.1, "bandpass", 700, 1900, 0.8);
+        break;
+      case "chain":
+        noise(out, t, 0.14, 0.15, "highpass", 3400, 0, 1.3);
+        note(out, 1350, t, 0.08, "square", 0.09, { to: 420 });
+        note(out, 2100, t + 0.03, 0.06, "triangle", 0.06, { to: 700 });
+        break;
+      case "shield":
+        note(out, 660, t, 0.18, "sine", 0.14, { to: 1320 });
+        note(out, 990, t + 0.05, 0.16, "triangle", 0.06);
+        break;
+      case "evolve":
+        [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) =>
+          note(out, f, t + i * 0.07, 0.32, "triangle", 0.16));
+        noise(out, t, 0.5, 0.06, "highpass", 5200, 8000, 0.7);
+        note(out, 146.83, t, 0.6, "sawtooth", 0.14, { lp: 600 });
+        break;
+      // V2.1 : ennemis et boss.
+      case "fuse":
+        note(out, 1180, t, 0.05, "square", 0.07, { to: 1500 });
+        break;
+      case "summon":
+        note(out, 180, t, 0.38, "sawtooth", 0.14, { to: 420, lp: 900 });
+        note(out, 620, t + 0.08, 0.3, "triangle", 0.08, { to: 930 });
+        break;
+      case "phase":
+        note(out, 110, t, 0.7, "sawtooth", 0.2, { lp: 700 });
+        [220, 330, 440, 660].forEach((f, i) =>
+          note(out, f, t + i * 0.08, 0.28, "triangle", 0.12));
+        noise(out, t, 0.45, 0.12, "lowpass", 1800, 300, 0.7);
+        break;
+      case "hazard":
+        noise(out, t, 0.35, 0.16, "bandpass", 480, 160, 0.7);
+        note(out, 120, t, 0.3, "sine", 0.14, { to: 60 });
+        break;
+      case "sap":
+        note(out, 520, t, 0.2, "sawtooth", 0.1, { to: 140, lp: 900 });
+        noise(out, t, 0.14, 0.08, "bandpass", 600, 200, 0.8);
+        break;
+      // V2.3 : soin ramassé et coup de foudre.
+      case "heal":
+        note(out, 523.25, t, 0.16, "sine", 0.12);
+        note(out, 783.99, t + 0.07, 0.22, "triangle", 0.1);
+        break;
+      case "thunder":
+        noise(out, t, 0.5, 0.2, "lowpass", 3200, 200, 0.6);
+        noise(out, t + 0.04, 0.2, 0.11, "highpass", 3000, 1200, 0.7);
+        note(out, 72, t, 0.38, "sawtooth", 0.15, { lp: 400, to: 45 });
         break;
       default:
         break;

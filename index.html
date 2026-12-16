@@ -45,6 +45,8 @@
       </div>
       <div class="bar boss-bar"><div id="boss-fill" class="bar-fill boss"></div></div>
     </div>
+    <!-- V2.3 : bonus temporaire en cours ou rafale de neige -->
+    <div id="bonus-tag" class="bonus-tag hidden"></div>
     <div id="minimap-wrap" aria-hidden="true">
       <canvas id="minimap" width="220" height="220"></canvas>
     </div>
@@ -53,6 +55,9 @@
 
   <!-- Bannière (boss, nouveau niveau) -->
   <div id="banner" class="banner" aria-live="polite"></div>
+
+  <!-- V2.2 : petite notification de mission ou de record (n'écrase pas la bannière) -->
+  <div id="mission-toast" class="mission-toast" aria-live="polite"></div>
 
   <!-- Didacticiel : consigne en bas de l'écran -->
   <div id="tut-box" class="tut-box hidden" aria-live="polite">
@@ -133,7 +138,7 @@
         <button id="btn-shop" class="nav-tab" type="button"><span class="nav-ico" aria-hidden="true">◈</span><span class="nav-txt">Boutique</span></button>
         <button id="btn-nav-bestia" class="nav-tab" type="button"><span class="nav-ico" aria-hidden="true">☠</span><span class="nav-txt">Bestiaire</span></button>
         <button id="btn-nav-combat" class="nav-tab nav-combat" type="button"><span class="nav-ico" aria-hidden="true">⚔</span><span class="nav-txt">Combat</span></button>
-        <button id="btn-nav-skins" class="nav-tab" type="button"><span class="nav-ico" aria-hidden="true">✦</span><span class="nav-txt">Skins</span></button>
+        <button id="btn-nav-prog" class="nav-tab" type="button"><span class="nav-ico" aria-hidden="true">★</span><span class="nav-txt">Progression</span></button>
         <button id="btn-nav-settings" class="nav-tab" type="button"><span class="nav-ico" aria-hidden="true">⚙</span><span class="nav-txt">Réglages</span></button>
       </nav>
     </div>
@@ -145,11 +150,22 @@
       <h2 class="title small">COMMENT JOUER</h2>
       <p id="howto-sub" class="subtitle">Survivez le plus longtemps possible.</p>
       <ul id="howto-list" class="controls howto-list"></ul>
+      <!-- V2.4 : guide rapide pour les nouveaux joueurs -->
+      <div class="howto-extra">
+        <p class="howto-title">GUIDE RAPIDE</p>
+        <ul class="howto-tips">
+          <li><b>Biomes</b> : chaque carte a sa mécanique (fleurs de vie, sables mouvants, éboulement, spores, rafale, geysers), annoncée par un message.</li>
+          <li><b>Événements</b> : dès le niveau 6, météores, zones radioactives, tempêtes, mini-boss errants et bonus temporaires s'ajoutent aux vagues.</li>
+          <li><b>Obstacles</b> : vos armes les brisent ; ils donnent des pièces, parfois un soin ou une explosion.</li>
+          <li><b>Boss</b> : mini-boss au niveau 5, gros boss au niveau 10. Les vaincre donne une SURCHARGE (+25 % dégâts et cadence).</li>
+          <li><b>Progression</b> : dépensez vos pièces ◎ dans Boutique (skins) et Progression (compétences permanentes, missions).</li>
+        </ul>
+      </div>
       <div class="btn-row">
         <button id="btn-howto-tutorial" class="btn small" type="button">DIDACTICIEL</button>
         <button id="btn-howto-close" class="btn" type="button">COMPRIS !</button>
       </div>
-      <p class="best-line">Les ennemis laissent tomber des pièces ◎ : dépensez-les dans la Boutique pour acheter des skins.</p>
+      <p class="best-line">Les ennemis laissent tomber des pièces ◎ : dépensez-les dans la Boutique (skins) et dans Progression (compétences permanentes).</p>
     </div>
   </div>
 
@@ -159,6 +175,7 @@
       <h2 class="title small">PAUSE</h2>
       <button id="btn-resume" class="btn">REPRENDRE</button>
       <div class="btn-row">
+        <button id="btn-howto-pause" class="btn ghost small" type="button">AIDE</button>
         <button id="btn-bestia-pause" class="btn ghost small" type="button">BESTIAIRE</button>
         <button id="btn-settings-pause" class="btn ghost small" type="button">PARAMÈTRES</button>
         <button id="btn-fs-pause" class="btn ghost small fs-btn" type="button">PLEIN ÉCRAN</button>
@@ -172,7 +189,7 @@
   <div id="screen-settings" class="screen hidden">
     <div class="panel">
       <h2 class="title small">PARAMÈTRES</h2>
-      <p class="subtitle">Réglez le son du jeu.</p>
+      <p class="subtitle">Réglez le son et le confort de jeu.</p>
       <div class="settings">
         <label class="setting-row" for="set-music">
           <span class="setting-label">MUSIQUE</span>
@@ -184,6 +201,29 @@
           <input id="set-sfx" class="slider" type="range" min="0" max="100" step="5" value="80" aria-label="Volume des effets sonores">
           <output id="set-sfx-val" class="setting-val" for="set-sfx">80 %</output>
         </label>
+        <!-- V2.4 : options de confort -->
+        <div class="setting-row setting-choice">
+          <span class="setting-label">SECOUSSE</span>
+          <div id="set-shake" class="seg" role="group" aria-label="Secousse d'écran">
+            <button class="seg-btn" type="button" data-val="1">NORMALE</button>
+            <button class="seg-btn" type="button" data-val="0.4">RÉDUITE</button>
+            <button class="seg-btn" type="button" data-val="0">COUPÉE</button>
+          </div>
+        </div>
+        <div class="setting-row setting-choice">
+          <span class="setting-label">FLASHS</span>
+          <div id="set-flash" class="seg" role="group" aria-label="Flashs d'écran">
+            <button class="seg-btn" type="button" data-val="1">NORMAUX</button>
+            <button class="seg-btn" type="button" data-val="0.3">RÉDUITS</button>
+          </div>
+        </div>
+        <div class="setting-row setting-choice">
+          <span class="setting-label">INTERFACE</span>
+          <div id="set-ui" class="seg" role="group" aria-label="Taille de l'interface">
+            <button class="seg-btn" type="button" data-val="1">NORMALE</button>
+            <button class="seg-btn" type="button" data-val="1.2">GRANDE</button>
+          </div>
+        </div>
       </div>
       <div class="btn-row">
         <button id="btn-howto-settings" class="btn ghost small" type="button">COMMENT JOUER</button>
@@ -198,7 +238,7 @@
     <div class="panel wide">
       <h2 class="title small">BOUTIQUE</h2>
       <p class="subtitle">Skins supplémentaires pour votre personnage.</p>
-      <p class="shop-tip">Les ennemis laissent tomber des pièces ◎ (davantage sur les élites et les boss).</p>
+      <p id="shop-tip" class="shop-tip">Skins possédés : 1 / 9 · Les ennemis laissent tomber des pièces ◎ (davantage sur les élites et les boss).</p>
       <p class="shop-wallet">PIÈCES : <span id="shop-coins" class="coin-value">◎ 0</span></p>
       <div id="shop-items" class="shop-items"></div>
       <button id="btn-shop-back" class="btn" type="button">RETOUR</button>
@@ -209,10 +249,27 @@
   <div id="screen-bestia" class="screen hidden">
     <div class="panel wide bestia-panel">
       <h2 class="title small">BESTIAIRE</h2>
-      <p id="bestia-sub" class="subtitle">Adversaires découverts : 1 / 7. Les fiches grises se révèlent en jeu.</p>
+      <p id="bestia-sub" class="subtitle">Adversaires découverts : 1 / 14. Les fiches grises se révèlent en jeu.</p>
       <div id="bestia-items" class="bestia-grid"></div>
-      <p class="bestia-note">Les PV et dégâts augmentent avec la durée de la partie. Mini-boss au niveau 5, gros boss au niveau 10 de chaque map. Après le niveau 10 : élites, encerclements et charges.</p>
+      <p class="bestia-note">Les PV et dégâts augmentent avec la durée de la partie. Mini-boss au niveau 5, gros boss au niveau 10 de chaque map. Après le niveau 10 : élites et événements aléatoires.</p>
       <button id="btn-bestia-back" class="btn" type="button">RETOUR</button>
+    </div>
+  </div>
+
+  <!-- V2.2 : Progression permanente (arbre de compétences et missions) -->
+  <div id="screen-meta" class="screen hidden">
+    <div class="panel wide meta-panel">
+      <h2 class="title small">PROGRESSION</h2>
+      <p class="shop-wallet">PIÈCES : <span id="meta-coins" class="coin-value">◎ 0</span></p>
+      <div class="meta-tabs" role="tablist">
+        <button id="meta-tab-skills" class="meta-tab on" type="button">COMPÉTENCES</button>
+        <button id="meta-tab-missions" class="meta-tab" type="button">MISSIONS</button>
+        <button id="meta-tab-stats" class="meta-tab" type="button">STATISTIQUES</button>
+      </div>
+      <div id="meta-skills" class="meta-body"></div>
+      <div id="meta-missions" class="meta-body hidden"></div>
+      <div id="meta-stats" class="meta-body hidden"></div>
+      <button id="btn-meta-back" class="btn" type="button">RETOUR</button>
     </div>
   </div>
 
@@ -257,8 +314,12 @@
       </div>
       <p id="over-coins" class="best-line">Pièces gagnées : <span class="coin-value">◎ 0</span></p>
       <p id="over-best" class="best-line">Meilleur temps : 00:00</p>
+      <!-- V2.4 : statistiques detaillees de la partie et conseil contextuel -->
+      <div id="over-detail" class="over-detail"></div>
+      <p id="over-tip" class="over-tip"></p>
       <button id="btn-restart" class="btn">REJOUER</button>
       <div class="btn-row">
+        <button id="btn-meta-over" class="btn ghost small" type="button">PROGRESSION</button>
         <button id="btn-shop-over" class="btn ghost small" type="button">BOUTIQUE</button>
         <button id="btn-menu" class="btn ghost small" type="button">MENU</button>
       </div>
@@ -268,6 +329,8 @@
 <script src="biomes.js"></script>
 <script src="audio.js"></script>
 <script src="skins.js"></script>
+<script src="world.js"></script>
+<script src="meta.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

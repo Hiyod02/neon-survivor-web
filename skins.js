@@ -132,6 +132,46 @@
       band: "#ffe27a",
       gun: "#5a1c0a", gunGlow: "#ffd24a", gunTip: "#fff3c4",
     },
+    // V2.5 : cinq nouveaux skins de la boutique.
+    ombre: {
+      glow: "#a45dff", out: "#0a0618",
+      skinC: "#f0c9a6", skinSh: "#c99a76",
+      jacket: "#2a2548", jacketSh: "#14102a", trim: "#a45dff", collar: "#3c3566",
+      hair: "#171326", hairHi: "#4a3f7a", eye: "#c86bff", hood: "#3a2f6b",
+      gun: "#1d1638", gunGlow: "#c86bff", gunTip: "#f3e8ff",
+    },
+    givre: {
+      glow: "#7fe9ff", out: "#0a2f4a",
+      skinC: "#ffe0c4", skinSh: "#e8b391",
+      jacket: "#e8f8ff", jacketSh: "#8fc7e6", trim: "#4ad7ff", collar: "#ffffff",
+      hair: "#dff2ff", hairHi: "#ffffff", eye: "#4ad7ff",
+      scarf: "#4ad7ff", scarfSh: "#1f8fd0",
+      gun: "#1c5a85", gunGlow: "#7df9ff", gunTip: "#e8feff",
+    },
+    samourai: {
+      glow: "#ff4d4d", out: "#3a0606",
+      skinC: "#f2c29b", skinSh: "#c98e63",
+      jacket: "#c8202f", jacketSh: "#7a0d18", trim: "#ffd24a", collar: "#ffe9c4",
+      hair: "#1a1010", hairHi: "#4a2c22", eye: "#ffd24a",
+      band: "#ff3b3b", topknot: true,
+      gun: "#4a0d14", gunGlow: "#ffd24a", gunTip: "#fff3c4",
+    },
+    mecha: {
+      glow: "#ff4d9d", out: "#12161f",
+      skinC: "#cfd8e6", skinSh: "#8b98ad",
+      jacket: "#5a6b8c", jacketSh: "#2f3a52", trim: "#ff4d9d", collar: "#aebbd0",
+      hair: "#6f7d96", hairHi: "#e6eefc", eye: "#ff4d9d",
+      visor: "#101622", visorGlow: "#ff4d9d", noHair: true, antenna: true,
+      gun: "#232b3b", gunGlow: "#ff4d9d", gunTip: "#ffe3f1",
+    },
+    phenix: {
+      glow: "#ff9a3a", out: "#3a1004",
+      skinC: "#ffd9b8", skinSh: "#dba27c",
+      jacket: "#ff8a1f", jacketSh: "#b83a0a", trim: "#ffe27a", collar: "#fff3d6",
+      hair: "#ffcf4a", hairHi: "#fff3b0", eye: "#ff5a2a",
+      halo: "#ffe27a", wings: true,
+      gun: "#5a1c0a", gunGlow: "#ffd24a", gunTip: "#fff3c4",
+    },
   };
 
   function drawPlayer(c, p) {
@@ -157,6 +197,33 @@
     const skinC = look.skinC, skinSh = look.skinSh;
     const jacket = look.jacket, jacketSh = look.jacketSh, trim = look.trim;
     const hair = look.hair, hairHi = look.hairHi;
+
+    // V2.5 : ailes de feu (skin PHÉNIX), dessinées derrière le corps et les bras.
+    if (look.wings) {
+      const flap = Math.sin((p.bob || 0) * 1.3) * 0.07;
+      const wingCols = ["#ff6a1f", "#ffb02e", "#ffe27a"];
+      const wingLen = [1.12, 0.86, 0.58];
+      for (const s of [-1, 1]) {
+        ctx.save();
+        ctx.scale(s, 1);
+        for (let i = 0; i < 3; i++) {
+          const wl = wingLen[i];
+          const ty = -0.95 + flap * (1 + i * 0.4) + i * 0.2;
+          ctx.fillStyle = skin(wingCols[i]);
+          ctx.beginPath();
+          ctx.moveTo(0.42, 0.34);
+          ctx.quadraticCurveTo(0.9, -0.12 - i * 0.05, wl + 0.35, ty);
+          ctx.quadraticCurveTo(0.82 + i * 0.05, ty + 0.38 + i * 0.06, 0.42, 0.06 - i * 0.08);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = out;
+          ctx.lineWidth = 0.085;
+          ctx.lineJoin = "round";
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
 
     // Deux bras-tireurs : un blaster dans chaque main, tous les deux orientés vers la cible.
     // Plus de bras inutile : les deux armes servent et reculent ensemble au tir.
@@ -261,39 +328,80 @@
     ctx.moveTo(0, 0.74);
     ctx.lineTo(0, 1.08);
     ctx.stroke();
+    // V2.5 : écharpe (skin GIVRE) — bande autour du cou et pan qui pend.
+    if (look.scarf) {
+      drawCapsule(-0.72, 0.56, 0.72, 0.56, 0.3, skin(look.scarf), out, 0.085);
+      ctx.fillStyle = skin(look.scarfSh || look.scarf);
+      ctx.fillRect(-0.72, 0.49, 1.44, 0.07);
+      drawCapsule(0.46, 0.64, 0.62, 1.06, 0.24, skin(look.scarf), out, 0.085);
+    }
 
-    // Cheveux bruns : calotte et mèche sur le front
     ctx.lineJoin = "round";
-    ctx.fillStyle = skin(hair);
-    ctx.beginPath();
-    ctx.moveTo(-1.02, -0.24);
-    ctx.quadraticCurveTo(-1.06, -0.94, 0, -1.04);
-    ctx.quadraticCurveTo(1.06, -0.94, 1.02, -0.26);
-    ctx.quadraticCurveTo(0.74, -0.46, 0.36, -0.4);
-    ctx.quadraticCurveTo(0.04, -0.3, -0.24, -0.46);
-    ctx.quadraticCurveTo(-0.6, -0.36, -1.02, -0.24);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = out;
-    ctx.lineWidth = 0.085;
-    ctx.stroke();
-    // Mèche rebelle au-dessus du front
-    ctx.fillStyle = skin(hair);
-    ctx.beginPath();
-    ctx.moveTo(-0.08, -0.92);
-    ctx.quadraticCurveTo(0.16, -1.34, 0.44, -1.22);
-    ctx.quadraticCurveTo(0.26, -1.08, 0.3, -0.84);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    if (!hitFlash) {
-      ctx.strokeStyle = hairHi;
-      ctx.lineWidth = 0.09;
-      ctx.lineCap = "round";
+    if (look.noHair) {
+      // V2.5 : MÉCHA — plaque métallique à la place des cheveux.
+      ctx.fillStyle = skin(jacketSh);
+      ctx.fillRect(-1.05, -1.05, 2.1, 0.64);
+      ctx.fillStyle = skin(trim);
+      ctx.fillRect(-1.05, -0.48, 2.1, 0.07);
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
       ctx.beginPath();
-      ctx.moveTo(-0.52, -0.72);
-      ctx.quadraticCurveTo(-0.12, -0.9, 0.3, -0.78);
+      ctx.ellipse(-0.42, -0.76, 0.26, 0.09, -0.3, 0, TAU);
+      ctx.fill();
+    } else if (look.hood) {
+      // V2.5 : OMBRE — capuche qui encadre le visage.
+      ctx.fillStyle = skin(look.hood);
+      ctx.beginPath();
+      ctx.moveTo(-1.06, 0.42);
+      ctx.quadraticCurveTo(-1.16, -1.04, 0, -1.08);
+      ctx.quadraticCurveTo(1.16, -1.04, 1.06, 0.42);
+      ctx.quadraticCurveTo(0.86, -0.1, 0.68, -0.44);
+      ctx.quadraticCurveTo(0.3, -0.8, 0, -0.8);
+      ctx.quadraticCurveTo(-0.3, -0.8, -0.68, -0.44);
+      ctx.quadraticCurveTo(-0.86, -0.1, -1.06, 0.42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = out;
+      ctx.lineWidth = 0.085;
       ctx.stroke();
+      ctx.strokeStyle = skin(trim);
+      ctx.lineWidth = 0.07;
+      ctx.beginPath();
+      ctx.moveTo(-0.92, 0.24);
+      ctx.quadraticCurveTo(0, -0.92, 0.92, 0.24);
+      ctx.stroke();
+    } else {
+      // Cheveux : calotte et mèche sur le front
+      ctx.fillStyle = skin(hair);
+      ctx.beginPath();
+      ctx.moveTo(-1.02, -0.24);
+      ctx.quadraticCurveTo(-1.06, -0.94, 0, -1.04);
+      ctx.quadraticCurveTo(1.06, -0.94, 1.02, -0.26);
+      ctx.quadraticCurveTo(0.74, -0.46, 0.36, -0.4);
+      ctx.quadraticCurveTo(0.04, -0.3, -0.24, -0.46);
+      ctx.quadraticCurveTo(-0.6, -0.36, -1.02, -0.24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = out;
+      ctx.lineWidth = 0.085;
+      ctx.stroke();
+      // Mèche rebelle au-dessus du front
+      ctx.fillStyle = skin(hair);
+      ctx.beginPath();
+      ctx.moveTo(-0.08, -0.92);
+      ctx.quadraticCurveTo(0.16, -1.34, 0.44, -1.22);
+      ctx.quadraticCurveTo(0.26, -1.08, 0.3, -0.84);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      if (!hitFlash) {
+        ctx.strokeStyle = hairHi;
+        ctx.lineWidth = 0.09;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-0.52, -0.72);
+        ctx.quadraticCurveTo(-0.12, -0.9, 0.3, -0.78);
+        ctx.stroke();
+      }
     }
     ctx.restore();
 
@@ -417,6 +525,48 @@
         ctx.arc(gx, -0.88, 0.055, 0, TAU);
         ctx.fill();
       }
+    }
+    // V2.5 : accessoires des nouveaux skins.
+    if (look.topknot) {
+      ctx.fillStyle = skin(hair);
+      ctx.strokeStyle = out;
+      ctx.lineWidth = 0.085;
+      ctx.beginPath();
+      ctx.ellipse(0, -1.2, 0.27, 0.22, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = skin(trim);
+      ctx.lineWidth = 0.1;
+      ctx.beginPath();
+      ctx.moveTo(-0.2, -1.03);
+      ctx.lineTo(0.2, -1.03);
+      ctx.stroke();
+    }
+    if (look.antenna) {
+      ctx.strokeStyle = out;
+      ctx.lineWidth = 0.1;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0.34, -0.88);
+      ctx.lineTo(0.5, -1.34);
+      ctx.stroke();
+      ctx.fillStyle = skin(look.trim);
+      ctx.beginPath();
+      ctx.arc(0.5, -1.4, 0.14, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = out;
+      ctx.lineWidth = 0.06;
+      ctx.stroke();
+    }
+    if (look.halo) {
+      ctx.save();
+      glow(look.halo, 8);
+      ctx.strokeStyle = skin(look.halo);
+      ctx.lineWidth = 0.1;
+      ctx.beginPath();
+      ctx.ellipse(0, -1.2, 0.4, 0.12, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
     }
 
     ctx.restore();
@@ -885,11 +1035,21 @@
     ctx.rotate(Math.sin(t * 1.4) * 0.05);
     ctx.scale(pulse, pulse);
 
-    // Mini-boss : manteau violet et couronne cyan. Gros boss : pourpre et or.
+    // Un manteau et une couronne par biome (mini-boss = version claire, gros boss = version sombre).
     const mini = e.bossKind === "mini";
-    const coat = mini ? "#6f55e8" : "#d22a9e", coatSh = mini ? "#33218c" : "#7e0f60", gold = mini ? "#9df7ff" : "#ffcf4a";
-    const orbCol = mini ? "#9df7ff" : "#ffcf4a";
-    const ballCol = mini ? "#d9fdff" : "#ffe27a";
+    const zb = ((e.bossZone || 0) % 6 + 6) % 6;
+    const BOSS_PAL = [
+      ["#6f55e8", "#33218c", "#9df7ff", "#d22a9e", "#7e0f60", "#ffcf4a"],
+      ["#ff9a5a", "#8a3a12", "#ffe9c2", "#ffbe3b", "#8a4a08", "#fff0c8"],
+      ["#9aa7c7", "#3c4660", "#e6efff", "#c7d2ea", "#4a5678", "#ffd24a"],
+      ["#58c96a", "#1f5a2e", "#d2ffb0", "#39ff88", "#0f5a3a", "#ffe27a"],
+      ["#7fd4f5", "#1f5a8a", "#e8fbff", "#bdefff", "#3a6a9a", "#ffffff"],
+      ["#ff8a3a", "#7a2a08", "#ffe27a", "#ff4d2a", "#6a1408", "#ffcf4a"],
+    ];
+    const bpal = BOSS_PAL[zb];
+    const coat = mini ? bpal[0] : bpal[3], coatSh = mini ? bpal[1] : bpal[4], gold = mini ? bpal[2] : bpal[5];
+    const orbCol = gold;
+    const ballCol = mini ? bpal[2] : "#ffe27a";
     const skinC = "#efbc93", skinSh = "#cf9469";
     const white = "#f8f5f0";
 
@@ -1359,6 +1519,221 @@
     noGlow();
   }
 
+  // ---------- Détonateur : bombe vivante orange, mèche allumée ----------
+  function drawExplosive(e) {
+    ctx.save();
+    hitFlash = e.flash > 0;
+    glow("#ff5a3a", 18);
+    const out = "#3a0d05";
+    const body = "#ff6a3a", shade = "#b32d10", trim = "#ffd24a";
+    const fuseWig = Math.sin(e.wob * 3) * 0.12;
+    // Mèche
+    ctx.strokeStyle = skin(trim);
+    ctx.lineWidth = 0.14;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, -0.9);
+    ctx.quadraticCurveTo(0.22, -1.28, 0.06 + fuseWig, -1.55);
+    ctx.stroke();
+    if (!hitFlash) {
+      ctx.fillStyle = "#fff3a8";
+      ctx.beginPath();
+      ctx.arc(0.06 + fuseWig, -1.62, 0.17, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "#ffb02e";
+      ctx.beginPath();
+      ctx.arc(0.06 + fuseWig, -1.62, 0.09, 0, TAU);
+      ctx.fill();
+    }
+    roundBody(body, shade, out, 0.14);
+    if (!hitFlash) {
+      ctx.fillStyle = "rgba(255,255,255,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(-0.36, -0.5, 0.22, 0.11, -0.5, 0, TAU);
+      ctx.fill();
+    }
+    // Bandeau central
+    ctx.fillStyle = skin("#2a0a06");
+    ctx.fillRect(-0.96, 0.16, 1.92, 0.16);
+    ctx.fillStyle = skin(trim);
+    ctx.fillRect(-0.96, 0.21, 1.92, 0.06);
+    // Yeux fâchés
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = "#fff6ea";
+      ctx.beginPath();
+      ctx.ellipse(s * 0.34, -0.2, 0.22, 0.2, s * -0.25, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = out;
+      ctx.lineWidth = 0.07;
+      ctx.stroke();
+      ctx.fillStyle = out;
+      ctx.beginPath();
+      ctx.arc(s * 0.3, -0.17, 0.1, 0, TAU);
+      ctx.fill();
+    }
+    ctx.strokeStyle = out;
+    ctx.lineWidth = 0.11;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-0.56, -0.46); ctx.lineTo(-0.14, -0.32);
+    ctx.moveTo(0.56, -0.46); ctx.lineTo(0.14, -0.32);
+    ctx.stroke();
+    ctx.restore();
+    hitFlash = false;
+    noGlow();
+  }
+
+  // ---------- Parasite : tique violette qui sape le joueur ----------
+  function drawParasite(e) {
+    ctx.save();
+    hitFlash = e.flash > 0;
+    glow("#c86bff", 16);
+    const out = "#24063f";
+    const body = "#a94dff", shade = "#5c1fa8", trim = "#f0c8ff";
+    // Pattes
+    ctx.strokeStyle = skin(shade);
+    ctx.lineCap = "round";
+    ctx.lineWidth = 0.16;
+    const wig = Math.sin(e.wob * 4) * 0.12;
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const y = -0.28 + i * 0.34;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.62, y);
+        ctx.quadraticCurveTo(s * 1.15, y + 0.1 + wig * s, s * 1.42, y + 0.34 - i * 0.16 + wig * s);
+        ctx.stroke();
+      }
+    }
+    // Crochets avant
+    ctx.strokeStyle = skin(trim);
+    ctx.lineWidth = 0.1;
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(s * 0.3, -0.72);
+      ctx.quadraticCurveTo(s * 0.5, -1.1, s * 0.16, -1.32);
+      ctx.stroke();
+    }
+    roundBody(body, shade, out, 0.14);
+    // Œil unique
+    ctx.fillStyle = "#fff6ea";
+    ctx.beginPath();
+    ctx.ellipse(0, -0.08, 0.42, 0.46, 0, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = out;
+    ctx.lineWidth = 0.09;
+    ctx.stroke();
+    ctx.fillStyle = "#ff3b7b";
+    ctx.beginPath();
+    ctx.arc(0.06, -0.04, 0.2, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = out;
+    ctx.beginPath();
+    ctx.arc(0.09, -0.03, 0.1, 0, TAU);
+    ctx.fill();
+    if (!hitFlash) {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0.03, -0.1, 0.045, 0, TAU);
+      ctx.fill();
+    }
+    // Mandibules
+    ctx.fillStyle = skin(trim);
+    ctx.beginPath();
+    ctx.moveTo(-0.26, 0.52); ctx.lineTo(-0.06, 0.44); ctx.lineTo(-0.14, 0.74);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0.26, 0.52); ctx.lineTo(0.06, 0.44); ctx.lineTo(0.14, 0.74);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    hitFlash = false;
+    noGlow();
+  }
+
+  // ---------- Invocateur : mage encapuchonné cyan et orbe flottant ----------
+  function drawSummoner(e) {
+    ctx.save();
+    hitFlash = e.flash > 0;
+    glow("#4ad7ff", 18);
+    const out = "#041a2e";
+    const robe = "#2f8fd6", robeSh = "#124a80", trim = "#7df9ff", glowC = "#d8fbff";
+    const bobY = Math.sin(e.wob * 1.8) * 0.06;
+    // Orbe flottant
+    if (!hitFlash) {
+      ctx.fillStyle = "rgba(125, 249, 255, 0.35)";
+      ctx.beginPath();
+      ctx.arc(0, -1.18 + bobY, 0.3, 0, TAU);
+      ctx.fill();
+    }
+    ctx.fillStyle = skin(glowC);
+    ctx.beginPath();
+    ctx.arc(0, -1.18 + bobY, 0.2, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = out;
+    ctx.lineWidth = 0.08;
+    ctx.stroke();
+    // Capuche et robe
+    ctx.fillStyle = skin(robeSh);
+    ctx.beginPath();
+    ctx.moveTo(-0.86, 0.9);
+    ctx.quadraticCurveTo(-0.92, -0.4, 0, -0.98);
+    ctx.quadraticCurveTo(0.92, -0.4, 0.86, 0.9);
+    ctx.quadraticCurveTo(0, 1.12, -0.86, 0.9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = out;
+    ctx.lineWidth = 0.12;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.fillStyle = skin(robe);
+    ctx.beginPath();
+    ctx.moveTo(-0.7, 0.84);
+    ctx.quadraticCurveTo(-0.74, -0.22, 0, -0.66);
+    ctx.quadraticCurveTo(0.74, -0.22, 0.7, 0.84);
+    ctx.quadraticCurveTo(0, 1.0, -0.7, 0.84);
+    ctx.closePath();
+    ctx.fill();
+    // Visage sombre et yeux luisants
+    ctx.fillStyle = "#081420";
+    ctx.beginPath();
+    ctx.ellipse(0, -0.12, 0.44, 0.5, 0, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = out;
+    ctx.lineWidth = 0.07;
+    ctx.stroke();
+    ctx.fillStyle = skin(trim);
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(s * 0.18, -0.14, 0.1, 0.06, s * 0.25, 0, TAU);
+      ctx.fill();
+    }
+    if (!hitFlash) {
+      ctx.strokeStyle = trim;
+      ctx.lineWidth = 0.07;
+      ctx.beginPath();
+      ctx.moveTo(-0.5, 0.8);
+      ctx.quadraticCurveTo(0, 0.94, 0.5, 0.8);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-0.26, 0.36); ctx.lineTo(0, 0.52); ctx.lineTo(0.26, 0.36);
+      ctx.stroke();
+    }
+    // Mains tendues
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = skin(trim);
+      ctx.beginPath();
+      ctx.arc(s * 0.62, -0.42 + bobY, 0.15, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = out;
+      ctx.lineWidth = 0.07;
+      ctx.stroke();
+    }
+    ctx.restore();
+    hitFlash = false;
+    noGlow();
+  }
+
   // Les ennemis ordinaires sont pré-dessinés une fois (halo + ombre + personnage,
   // en version normale et flash blanc) : un seul drawImage par ennemi à chaque image.
   const SPRITE_SIZE = 128;
@@ -1367,6 +1742,8 @@
   const SPRITE_COLOR = {
     grunt: "#ff3b7b", fast: "#ffb02e", tank: "#b44dff",
     shooter: "#39ff88", splitter: "#ffd23f",
+    explosive: "#ff5a3a", parasite: "#c86bff", summoner: "#4ad7ff",
+    sniper: "#bfe3ff", warden: "#59f0c8", charger: "#ff2e3e", burst: "#ff5fd2",
   };
   const enemySprites = Object.create(null);
 
@@ -1401,6 +1778,13 @@
     else if (type === "tank") drawTank(fake);
     else if (type === "shooter") drawShooter(fake);
     else if (type === "splitter") drawSplitter(fake);
+    else if (type === "explosive") drawExplosive(fake);
+    else if (type === "parasite") drawParasite(fake);
+    else if (type === "summoner") drawSummoner(fake);
+    else if (type === "sniper") drawSniper(fake);
+    else if (type === "warden") drawWarden(fake);
+    else if (type === "charger") drawCharger(fake);
+    else if (type === "burst") drawBurst(fake);
     else drawGrunt(fake);
     ctx = prev;
     hitFlash = false;
@@ -1416,6 +1800,342 @@
       };
     }
     return s;
+  }
+
+  // ---------- V2.5 : Œil — tireur d'élite à l'œil unique ----------
+  function drawSniper(e) {
+    ctx.save();
+    hitFlash = e.flash > 0;
+    glow("#bfe3ff", 16);
+    const out = "#0a1e36";
+    const coat = "#9fc4e8", coatSh = "#4f77a6", trim = "#ff5470", lens = "#ff5470";
+    const sway = Math.sin(e.wob * 1.5) * 0.05;
+    // Long fusil pointé vers l'avant
+    drawCapsule(0.36, 0.24, 1.46, 0.1 + sway * 0.4, 0.2, "#243a55", out, 0.09);
+    drawCapsule(1.26, 0.12 + sway * 0.3, 1.6, 0.1 + sway * 0.3, 0.26, "#16283e", out, 0.09);
+    ctx.fillStyle = skin(lens);
+    ctx.beginPath();
+    ctx.arc(1.62, 0.1 + sway * 0.3, 0.075, 0, TAU);
+    ctx.fill();
+    // Lunette de visée
+    drawCapsule(0.6, -0.1, 0.94, -0.12, 0.15, "#16283e", out, 0.07);
+    // Capuche et manteau
+    ctx.fillStyle = skin(coatSh);
+    ctx.beginPath();
+    ctx.moveTo(-0.92, 0.78);
+    ctx.quadraticCurveTo(-1.04, -0.3, 0, -1.02);
+    ctx.quadraticCurveTo(1.04, -0.3, 0.92, 0.78);
+    ctx.quadraticCurveTo(0, 1.06, -0.92, 0.78);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = out;
+    ctx.lineWidth = 0.12;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.fillStyle = skin(coat);
+    ctx.beginPath();
+    ctx.moveTo(-0.74, 0.74);
+    ctx.quadraticCurveTo(-0.82, -0.2, 0, -0.66);
+    ctx.quadraticCurveTo(0.82, -0.2, 0.74, 0.74);
+    ctx.quadraticCurveTo(0, 0.98, -0.74, 0.74);
+    ctx.closePath();
+    ctx.fill();
+    // Visage dans l'ombre de la capuche
+    ctx.fillStyle = "#0d1b2c";
+    ctx.beginPath();
+    ctx.ellipse(0, -0.14, 0.5, 0.46, 0, 0, TAU);
+    ctx.fill();
+    // Œil unique : gros objectif rouge
+    ctx.fillStyle = "#1a0a10";
+    ctx.beginPath();
+    ctx.arc(0.02, -0.14, 0.3, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = skin(trim);
+    ctx.lineWidth = 0.1;
+    ctx.stroke();
+    ctx.fillStyle = skin(lens);
+    ctx.beginPath();
+    ctx.arc(0.02, -0.14, 0.16, 0, TAU);
+    ctx.fill();
+    if (!hitFlash) {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-0.04, -0.2, 0.055, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 84, 112, 0.55)";
+      ctx.lineWidth = 0.045;
+      ctx.setLineDash([0.08, 0.12]);
+      ctx.beginPath();
+      ctx.moveTo(0.34, -0.14);
+      ctx.lineTo(0.72, -0.14);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // Col et bandoulière
+    ctx.strokeStyle = out;
+    ctx.lineWidth = 0.07;
+    ctx.beginPath();
+    ctx.moveTo(-0.5, 0.52);
+    ctx.lineTo(0, 0.78);
+    ctx.lineTo(0.5, 0.52);
+    ctx.stroke();
+    ctx.strokeStyle = skin(trim);
+    ctx.lineWidth = 0.08;
+    ctx.beginPath();
+    ctx.moveTo(-0.56, 0.34);
+    ctx.lineTo(0.3, 0.88);
+    ctx.stroke();
+    ctx.restore();
+    hitFlash = false;
+    noGlow();
+  }
+
+  // ---------- V2.5 : Porteur — totem turquoise qui protège les autres ----------
+  function drawWarden(e) {
+    ctx.save();
+    hitFlash = e.flash > 0;
+    glow("#59f0c8", 18);
+    const out = "#052a24";
+    const stone = "#3fd9b4", stoneSh = "#157a68", trim = "#b8fff0", dark = "#0b3b34";
+    const bob = Math.sin(e.wob * 1.6) * 0.05;
+    // Deux anneaux d'énergie autour du totem
+    if (!hitFlash) {
+      ctx.strokeStyle = "rgba(89, 240, 200, 0.75)";
+      ctx.lineWidth = 0.11;
+      ctx.beginPath();
+      ctx.ellipse(0, 0.1 + bob, 1.18, 0.42, 0.3 + Math.sin(e.wob) * 0.2, 0, TAU);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0, 0.1 - bob, 1.18, 0.42, -0.3 + Math.sin(e.wob) * 0.2, 0, TAU);
+      ctx.stroke();
+    }
+    // Socle
+    ctx.fillStyle = skin(stoneSh);
+    ctx.strokeStyle = out;
+    ctx.lineWidth = 0.11;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(-0.6, 0.94);
+    ctx.lineTo(0.6, 0.94);
+    ctx.lineTo(0.46, 0.62);
+    ctx.lineTo(-0.46, 0.62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Corps : pierre arrondie en forme de bouclier
+    ctx.fillStyle = skin(stone);
+    ctx.beginPath();
+    ctx.moveTo(0, -0.94 + bob);
+    ctx.quadraticCurveTo(0.86, -0.72 + bob, 0.8, 0.06);
+    ctx.quadraticCurveTo(0.76, 0.66, 0, 0.74);
+    ctx.quadraticCurveTo(-0.76, 0.66, -0.8, 0.06);
+    ctx.quadraticCurveTo(-0.86, -0.72 + bob, 0, -0.94 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Facette plus claire
+    if (!hitFlash) {
+      ctx.fillStyle = "rgba(255,255,255,0.26)";
+      ctx.beginPath();
+      ctx.moveTo(-0.52, -0.42 + bob);
+      ctx.lineTo(-0.1, -0.72 + bob);
+      ctx.lineTo(-0.18, -0.2 + bob);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Cœur lumineux (losange)
+    const pulse = 1 + 0.12 * Math.sin(e.wob * 3);
+    ctx.fillStyle = skin(trim);
+    ctx.save();
+    ctx.translate(0, -0.04);
+    ctx.scale(pulse, pulse);
+    ctx.beginPath();
+    ctx.moveTo(0, -0.3);
+    ctx.lineTo(0.24, 0);
+    ctx.lineTo(0, 0.3);
+    ctx.lineTo(-0.24, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = out;
+    ctx.lineWidth = 0.07;
+    ctx.stroke();
+    ctx.restore();
+    // Deux yeux-miroirs de chaque côté
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = dark;
+      ctx.beginPath();
+      ctx.ellipse(s * 0.44, -0.34 + bob, 0.14, 0.09, s * 0.3, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = skin(trim);
+      ctx.beginPath();
+      ctx.arc(s * 0.44 - 0.03, -0.37 + bob, 0.045, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+    hitFlash = false;
+    noGlow();
+  }
+
+  // ---------- V2.5 : Bélier — bête rouge cornue qui charge ----------
+  function drawCharger(e) {
+    ctx.save();
+    hitFlash = e.flash > 0;
+    glow("#ff2e3e", 18);
+    const out = "#3a0508";
+    const hide = "#ff3b45", hideSh = "#a8121e", horn = "#ffe9c4", trim = "#ffd24a";
+    // Cornes recourbées
+    for (const s of [-1, 1]) {
+      drawCapsule(s * 0.5, -0.66, s * 1.0, -1.1, 0.24, skin(horn), out, 0.09);
+      drawCapsule(s * 0.98, -1.08, s * 0.96, -1.4, 0.16, skin(horn), out, 0.085);
+    }
+    // Sabots
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = skin("#3a0a0c");
+      ctx.beginPath();
+      ctx.ellipse(s * 0.42, 0.98, 0.26, 0.14, 0, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = out;
+      ctx.lineWidth = 0.08;
+      ctx.stroke();
+    }
+    roundBody(hide, hideSh, out, 0.14);
+    if (!hitFlash) {
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(-0.4, -0.52, 0.24, 0.1, -0.5, 0, TAU);
+      ctx.fill();
+    }
+    // Touffe de crin sur le front
+    ctx.fillStyle = skin("#7a0a12");
+    ctx.beginPath();
+    ctx.moveTo(-0.2, -0.86);
+    ctx.quadraticCurveTo(0.04, -1.3, 0.3, -1.06);
+    ctx.quadraticCurveTo(0.24, -0.84, 0.12, -0.72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = out;
+    ctx.lineWidth = 0.08;
+    ctx.stroke();
+    // Museau plus clair et narines
+    ctx.fillStyle = skin("#ff8a8f");
+    ctx.beginPath();
+    ctx.ellipse(0, 0.42, 0.46, 0.34, 0, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = out;
+    ctx.lineWidth = 0.085;
+    ctx.stroke();
+    ctx.fillStyle = skin(out);
+    ctx.beginPath();
+    ctx.arc(-0.15, 0.38, 0.06, 0, TAU);
+    ctx.arc(0.15, 0.38, 0.06, 0, TAU);
+    ctx.fill();
+    // Anneau doré dans le nez
+    ctx.strokeStyle = skin(trim);
+    ctx.lineWidth = 0.11;
+    ctx.beginPath();
+    ctx.arc(0, 0.54, 0.2, 0, TAU);
+    ctx.stroke();
+    // Yeux fâchés jaunes
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = "#fff3c4";
+      ctx.beginPath();
+      ctx.ellipse(s * 0.36, -0.2, 0.19, 0.15, s * -0.35, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = out;
+      ctx.lineWidth = 0.07;
+      ctx.stroke();
+      ctx.fillStyle = out;
+      ctx.beginPath();
+      ctx.arc(s * 0.32, -0.18, 0.075, 0, TAU);
+      ctx.fill();
+    }
+    ctx.strokeStyle = out;
+    ctx.lineWidth = 0.11;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-0.56, -0.44);
+    ctx.lineTo(-0.14, -0.32);
+    ctx.moveTo(0.56, -0.44);
+    ctx.lineTo(0.14, -0.32);
+    ctx.stroke();
+    ctx.restore();
+    hitFlash = false;
+    noGlow();
+  }
+
+  // ---------- V2.5 : Éclateur — bulbe rose instable qui éclate en mourant ----------
+  function drawBurst(e) {
+    ctx.save();
+    hitFlash = e.flash > 0;
+    glow("#ff5fd2", 18);
+    const out = "#3a0630";
+    const body = "#ff5fd2", shade = "#a81b86", trim = "#ffd0f2";
+    // Pointes rayonnantes
+    const spikes = 10;
+    const pulse = 0.08 * Math.sin(e.wob * 2.2);
+    for (let i = 0; i < spikes; i++) {
+      const a = (i / spikes) * TAU + e.wob * 0.2;
+      const r0 = 0.82, r1 = 1.24 + (i % 2 ? 0.12 : 0) + pulse;
+      ctx.fillStyle = skin(i % 2 ? trim : "#ff8fe0");
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a - 0.2) * r0, Math.sin(a - 0.2) * r0);
+      ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+      ctx.lineTo(Math.cos(a + 0.2) * r0, Math.sin(a + 0.2) * r0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = out;
+      ctx.lineWidth = 0.075;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
+    roundBody(body, shade, out, 0.14);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, 0.98, 0, TAU);
+    ctx.clip();
+    // Fissures lumineuses
+    if (!hitFlash) {
+      ctx.strokeStyle = "#fff0a8";
+      ctx.lineWidth = 0.085;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-0.7, -0.3); ctx.lineTo(-0.34, -0.08); ctx.lineTo(-0.46, 0.26); ctx.lineTo(-0.1, 0.5);
+      ctx.moveTo(0.34, -0.74); ctx.lineTo(0.5, -0.36); ctx.lineTo(0.84, -0.16);
+      ctx.moveTo(0.56, 0.32); ctx.lineTo(0.26, 0.56);
+      ctx.stroke();
+      // Reflet
+      ctx.fillStyle = "rgba(255,255,255,0.3)";
+      ctx.beginPath();
+      ctx.ellipse(-0.56, -0.56, 0.2, 0.1, -0.5, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+    // Yeux inquiets
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = "#fff6fb";
+      ctx.beginPath();
+      ctx.ellipse(s * 0.28, -0.1, 0.17, 0.2, 0, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = out;
+      ctx.lineWidth = 0.075;
+      ctx.stroke();
+      ctx.fillStyle = out;
+      ctx.beginPath();
+      ctx.arc(s * 0.26, -0.08, 0.08, 0, TAU);
+      ctx.fill();
+    }
+    // Bouche grimaçante
+    ctx.strokeStyle = out;
+    ctx.lineWidth = 0.09;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-0.24, 0.34);
+    ctx.quadraticCurveTo(-0.08, 0.24, 0, 0.34);
+    ctx.quadraticCurveTo(0.08, 0.44, 0.24, 0.34);
+    ctx.stroke();
+    ctx.restore();
+    hitFlash = false;
+    noGlow();
   }
 
   function drawEnemy(c, e, time) {
@@ -1438,17 +2158,73 @@
       } else if (e.type === "splitter") {
         const squish = 1 + Math.sin(e.wob * 2.4) * 0.07;
         ctx.scale(1 / squish, squish);
+      } else if (e.type === "charger") {
+        // V2.5 : tremble pendant la visée, s'étire pendant la ruée.
+        if (e.windup > 0) ctx.translate(Math.sin(e.wob * 34) * 0.06, 0);
+        else if (e.dashTime > 0) ctx.scale(1.14, 0.9);
+      } else if (e.type === "burst") {
+        const beat = 1 + Math.sin(e.wob * 4.2) * 0.06;
+        ctx.scale(beat, 1 / beat);
+      } else if (e.type === "warden" || e.type === "sniper") {
+        ctx.translate(0, -Math.abs(Math.sin(e.wob * 1.3)) * 0.05);
       } else {
         ctx.translate(0, -Math.abs(Math.sin(e.wob * 1.4)) * 0.05);
         ctx.rotate(Math.sin(e.wob * 1.1) * 0.05);
       }
-      const type = e.type === "fast" || e.type === "tank" || e.type === "shooter" || e.type === "splitter" ? e.type : "grunt";
+      const type = e.type === "fast" || e.type === "tank" || e.type === "shooter" || e.type === "splitter" || e.type === "explosive" || e.type === "parasite" || e.type === "summoner" || e.type === "sniper" || e.type === "warden" || e.type === "charger" || e.type === "burst" ? e.type : "grunt";
       const spr = getEnemySprites(type);
       ctx.drawImage(e.flash > 0 ? spr.hit : spr.normal, -SPRITE_FULL / 2, -SPRITE_FULL / 2, SPRITE_FULL, SPRITE_FULL);
+      // V2.5 : bulle de protection (Porteur) et anneau d'aura.
+      if (e.warded) {
+        ctx.save();
+        ctx.globalAlpha = 0.5 + 0.18 * Math.sin((time || 0) * 6 + (e.wob || 0));
+        ctx.fillStyle = "rgba(89, 240, 200, 0.12)";
+        ctx.strokeStyle = "#59f0c8";
+        ctx.lineWidth = 0.16;
+        ctx.beginPath();
+        ctx.arc(0, 0, 1.34, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (e.type === "warden" && e.auraShow) {
+        ctx.save();
+        ctx.globalAlpha = 0.15 + 0.07 * Math.sin((time || 0) * 3.4 + (e.wob || 0));
+        ctx.strokeStyle = "#59f0c8";
+        ctx.lineWidth = 0.12;
+        ctx.setLineDash([0.5, 0.45]);
+        ctx.beginPath();
+        ctx.arc(0, 0, 170 / (e.r || 19), 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
     ctx.restore();
     hitFlash = false;
     noGlow();
+    // V2.5 : rayon de visée de l'Œil (ligne rouge qui se précise avant le tir).
+    if (e.type === "sniper" && e.aimTime > 0) {
+      const k = Math.max(0, Math.min(1, 1 - e.aimTime / 0.95));
+      const tm = time || 0;
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      ctx.rotate(e.aimAng || 0);
+      ctx.globalAlpha = 0.25 + 0.55 * k;
+      ctx.strokeStyle = "#ff5470";
+      ctx.lineWidth = 1.2 + k * 1.4;
+      ctx.setLineDash([10, 7]);
+      ctx.lineDashOffset = -tm * 60;
+      ctx.beginPath();
+      ctx.moveTo(e.r + 4, 0);
+      ctx.lineTo(e.r + 4 + 560, 0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#ff5470";
+      ctx.beginPath();
+      ctx.arc(e.r + 4 + 560, 0, 3 + k * 2, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   // Aperçu animé d'un ennemi (menu, bestiaire). id = type ou "boss-mini" / "boss-big".
@@ -1458,6 +2234,13 @@
     tank: { type: "tank", r: 22, color: "#b44dff" },
     shooter: { type: "shooter", r: 16, color: "#39ff88" },
     splitter: { type: "splitter", r: 19, color: "#ffd23f" },
+    explosive: { type: "explosive", r: 17, color: "#ff5a3a" },
+    parasite: { type: "parasite", r: 14, color: "#c86bff" },
+    summoner: { type: "summoner", r: 18, color: "#4ad7ff" },
+    sniper: { type: "sniper", r: 16, color: "#bfe3ff" },
+    warden: { type: "warden", r: 19, color: "#59f0c8" },
+    charger: { type: "charger", r: 19, color: "#ff2e3e" },
+    burst: { type: "burst", r: 16, color: "#ff5fd2" },
     "boss-mini": { boss: true, bossKind: "mini", r: 24, color: "#8f6bff" },
     "boss-big": { boss: true, bossKind: "big", r: 28, color: "#ff2bd6" },
   };
