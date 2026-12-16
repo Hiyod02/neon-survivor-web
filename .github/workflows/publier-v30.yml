@@ -1,0 +1,52 @@
+name: Publier la V3.0
+on:
+  push:
+    paths:
+      - '.github/workflows/publier-v30.yml'
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Telecharger et verifier les fichiers V3.0
+        run: |
+          set -euo pipefail
+          UA="Mozilla/5.0 (X11; Linux x86_64)"
+          page=$(curl -fsSL -m 40 -A "$UA" "https://tmpfiles.org/dl/wYAP2oh5rTTM/v30-files.zip")
+          url=$(printf '%s' "$page" | grep -oE 'https://tmpfiles\.org/dl/[0-9]+\.[0-9a-f]+/wYAP2oh5rTTM/v30-files\.zip' | head -1)
+          test -n "$url"
+          curl -fsSL -m 60 -A "$UA" -o /tmp/jeu.zip "$url"
+          echo "13c497fac5dd7babbefdaa6a8ada398e44d1a29c2b8015c914e393d7b094f51d  /tmp/jeu.zip" | sha256sum -c -
+          rm -rf /tmp/jeu && mkdir -p /tmp/jeu
+          unzip -q -o /tmp/jeu.zip -d /tmp/jeu
+          cd /tmp/jeu
+          cat > /tmp/sha.txt <<'EOF'
+          4d56952b0fb13bf8f9b6c13a6d4c34a075bac3af447636a1df4335d7576e2f97  .gitignore
+          7048ec13080d7a79bb46e8833cda47d450c73912502864a1b2b041c5a2b04df3  README.md
+          1244001bb7cf15bd06fcd97d5f038af1f230c8293f43cdd5c5b1fa6599c2291d  audio.js
+          629df796855ec963bd8cffaf5b2c87c05aa56b64dc4c712cbf4d26da0cf0b5c2  biomes.js
+          e4f9905efa7d3df7b43a678887eab5cd33ef19f9d1c559e5405e9d86732047c9  game.js
+          f6be5a87e6ebcfb6eac73db1459aad75175b71ff5abc94aed17525ee52a03886  index.html
+          7a45f5cf27e96be03336b4ab186f29f134abc3ec6fe6cf9f7c7c2c1d9e657c0c  meta.js
+          3d21a28189aac02cf03cf12294fdf6b4472ff8b73d6c43bf88db2e6c0dbf71ca  skins.js
+          f3d1bd9aed8c42cae5fc58b4a324a9dc65b2b0266e6a61f57526711ae6f5acf7  style.css
+          809470c62b6d5f5096b10bebf1b0e502a76f6f8b4634d5efb62ed6842894c149  world.js
+          fd675445aca0701af71218641dd1147dff8b3136befcec84e693fed67315991f  tests/build_debug.py
+          764d48a42a091c81fc393cdeeb428d986d1eaf1d4f45e44a3b87666e2e624a26  tests/suite.js
+          2f6bf99624e91ee44681c053ee3fbd01a205b66a18b8ff9d1fd3b84efd30ad4a  tests/suite2.js
+          EOF
+          sha256sum -c /tmp/sha.txt
+      - name: Commit des fichiers V3.0
+        run: |
+          set -euo pipefail
+          cp /tmp/jeu/.gitignore /tmp/jeu/README.md /tmp/jeu/audio.js /tmp/jeu/biomes.js /tmp/jeu/game.js /tmp/jeu/index.html /tmp/jeu/meta.js /tmp/jeu/skins.js /tmp/jeu/style.css /tmp/jeu/world.js .
+          mkdir -p tests
+          cp /tmp/jeu/tests/build_debug.py /tmp/jeu/tests/suite.js /tmp/jeu/tests/suite2.js tests/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q -f .github/workflows/publier-v30.yml
+          git add .gitignore README.md audio.js biomes.js game.js index.html meta.js skins.js style.css world.js tests/build_debug.py tests/suite.js tests/suite2.js
+          git commit -m "Neon Survivor V3.0 : audit, corrections, sauvegardes securisees, qualite graphique et tests"
+          git push
