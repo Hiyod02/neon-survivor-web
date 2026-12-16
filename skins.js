@@ -139,11 +139,11 @@
     hitFlash = false;
     const look = PLAYER_LOOKS[p.skin] || PLAYER_LOOKS.eclaireur;
     const bob = Math.sin(p.bob) * 1.4;
-    const blink = p.invuln > 0 && Math.floor(p.invuln * 20) % 2 === 0;
+    const blink = p.invuln > 0 && Math.floor(p.invuln * 18) % 2 === 0;
 
     ctx.save();
     ctx.translate(p.x, p.y + bob);
-    ctx.globalAlpha = blink ? 0.45 : 1;
+    ctx.globalAlpha = blink ? 0.28 : 1;
     ctx.scale(p.r, p.r);
 
     // Ombre
@@ -425,15 +425,17 @@
   }
 
   // Aperçu d'un skin pour la boutique.
-  function drawPreview(cv, skinId) {
+  function drawPreview(cv, skinId, px) {
     if (!cv) return;
     const g = cv.getContext("2d");
-    const size = 64;
+    // Taille interne réglable pour rester net sur un grand aperçu (menu principal).
+    const size = Math.max(64, Math.min(280, Math.round(px || 64)));
+    const k = size / 64;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = cv.height = Math.round(size * dpr);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, size, size);
-    drawPlayer(g, { x: size / 2 - 5, y: size / 2 + 3, r: 13, aim: 0, bob: 0, invuln: 0, muzzle: 0, skin: skinId });
+    drawPlayer(g, { x: size / 2 - 5 * k, y: size / 2 + 3 * k, r: 13 * k, aim: 0, bob: 0, invuln: 0, muzzle: 0, skin: skinId });
   }
 
   // ---------- Rampeur : « le voyou » en sweat à capuche magenta ----------

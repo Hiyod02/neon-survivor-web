@@ -117,28 +117,36 @@
   //  1. PRAIRIE
   // ============================================================
   function buildPrairie(g, S) {
-    g.fillStyle = "#3d8f46";
+    // Prairie nocturne néon : sol bleu nuit, touches cyan, vert et violet lumineux.
+    g.fillStyle = "#0b0a26";
     g.fillRect(0, 0, S, S);
     patches(g, S, [
-      [90, 130, 150, "rgba(96,176,92,0.55)"],
-      [390, 320, 170, "rgba(42,112,58,0.5)"],
-      [300, 70, 130, "rgba(92,170,88,0.5)"],
-      [120, 430, 140, "rgba(38,104,56,0.5)"],
-      [470, 470, 120, "rgba(108,182,100,0.45)"],
+      [90, 130, 150, "rgba(0,200,255,0.16)"],
+      [390, 320, 170, "rgba(110,40,190,0.22)"],
+      [300, 70, 130, "rgba(0,240,180,0.12)"],
+      [120, 430, 140, "rgba(255,43,214,0.1)"],
+      [470, 470, 120, "rgba(60,90,255,0.16)"],
     ]);
-    // Brins d'herbe
+    // Grille néon discrète
+    g.strokeStyle = "rgba(0,240,255,0.07)";
+    g.lineWidth = 2;
+    for (let i = 0; i <= S; i += 64) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, S); g.stroke();
+      g.beginPath(); g.moveTo(0, i); g.lineTo(S, i); g.stroke();
+    }
+    // Brins d'herbe lumineux
     g.lineCap = "round";
-    for (let i = 0; i < 900; i++) {
+    for (let i = 0; i < 700; i++) {
       const x = hash2(i, 11) * S, y = hash2(i, 12) * S;
-      g.strokeStyle = i % 3 === 0 ? "rgba(154,218,124,0.45)" : "rgba(28,92,48,0.5)";
+      g.strokeStyle = i % 3 === 0 ? "rgba(57,255,150,0.42)" : "rgba(0,220,255,0.28)";
       g.lineWidth = 1.6;
       g.beginPath();
       g.moveTo(x, y);
       g.lineTo(x + (hash2(i, 13) - 0.5) * 5, y - 3 - hash2(i, 14) * 5);
       g.stroke();
     }
-    // Petites fleurs lointaines
-    const cols = ["#fff6c8", "#ffe27a", "#ffc0e0", "#ffffff"];
+    // Petites lueurs fleuries
+    const cols = ["#ff5ad0", "#7df9ff", "#ffe27a", "#b78bff"];
     for (let i = 0; i < 30; i++) {
       g.fillStyle = cols[i % cols.length];
       g.beginPath();
@@ -156,7 +164,9 @@
       const bx = (h(10 + i) - 0.5) * 18 * s;
       const tipX = bx + (h(20 + i) - 0.5) * 14 * s;
       const tipY = -(10 + h(30 + i) * 12) * s;
-      c.strokeStyle = i % 2 ? "#2c6e38" : "#68b85e";
+      c.strokeStyle = i % 2 ? "#1fd6a0" : "#7df9ff";
+      c.shadowColor = i % 2 ? "#1fd6a0" : "#7df9ff";
+      c.shadowBlur = 6;
       c.lineWidth = 2.4 * s;
       c.beginPath();
       c.moveTo(bx, 0);
@@ -175,25 +185,29 @@
     c.fill();
     const blobs = [[-16, 2, 17], [0, -6, 21], [17, 3, 16], [2, 7, 18]];
     for (const [bx, by, br] of blobs) {
-      c.fillStyle = "#256435";
+      c.fillStyle = "#123a5c";
       c.beginPath();
       c.arc(bx * s, by * s, br * s, 0, TAU);
       c.fill();
     }
     for (const [bx, by, br] of blobs) {
-      c.fillStyle = "#3f8f4b";
+      c.fillStyle = "#1c5a8a";
       c.beginPath();
       c.arc((bx - 2) * s, (by - 4) * s, br * 0.78 * s, 0, TAU);
       c.fill();
     }
-    c.fillStyle = "#6cc167";
-    for (const [bx, by, br] of [[-16, -5, 7], [1, -17, 9], [15, -4, 7]]) {
+    c.strokeStyle = "rgba(0,240,255,0.55)";
+    c.lineWidth = 1.6 * s;
+    c.shadowColor = "#00f0ff";
+    c.shadowBlur = 8;
+    for (const [bx, by, br] of blobs) {
       c.beginPath();
-      c.arc(bx * s, by * s, br * s * 0.8, 0, TAU);
-      c.fill();
+      c.arc(bx * s, by * s, br * s, Math.PI * 1.05, Math.PI * 1.75);
+      c.stroke();
     }
+    c.shadowBlur = 0;
     for (let i = 0; i < 4; i++) {
-      c.fillStyle = i % 2 ? "#ff7ab8" : "#ffe27a";
+      c.fillStyle = i % 2 ? "#ff5ad0" : "#ffe27a";
       c.beginPath();
       c.arc((h(5 + i) - 0.5) * 36 * s, (h(9 + i) - 0.3) * 14 * s - 4 * s, 2 * s, 0, TAU);
       c.fill();
@@ -209,8 +223,10 @@
     c.beginPath();
     c.ellipse(2 * s, 7 * s, 16 * s, 6 * s, 0, 0, TAU);
     c.fill();
-    c.fillStyle = "#8d979e";
-    c.strokeStyle = "#4c565e";
+    c.fillStyle = "#1b2244";
+    c.strokeStyle = "#5de8ff";
+    c.shadowColor = "#00e5ff";
+    c.shadowBlur = 8;
     c.lineWidth = 1.8 * s;
     c.lineJoin = "round";
     c.beginPath();
@@ -222,7 +238,8 @@
     c.closePath();
     c.fill();
     c.stroke();
-    c.fillStyle = "#b9c2c8";
+    c.shadowBlur = 0;
+    c.fillStyle = "#8ff4ff";
     c.beginPath();
     c.ellipse(-3 * s, -5 * s, 6 * s, 2.6 * s, -0.3, 0, TAU);
     c.fill();
@@ -236,8 +253,10 @@
     c.beginPath();
     c.ellipse(4 * s, 16 * s, 34 * s, 12 * s, 0, 0, TAU);
     c.fill();
-    c.fillStyle = "#7a5230";
-    c.strokeStyle = "#3f2713";
+    c.fillStyle = "#2a2350";
+    c.strokeStyle = "#7df9ff";
+    c.shadowColor = "#00e5ff";
+    c.shadowBlur = 8;
     c.lineWidth = 2 * s;
     c.lineJoin = "round";
     c.beginPath();
@@ -248,27 +267,31 @@
     c.closePath();
     c.fill();
     c.stroke();
+    c.shadowBlur = 0;
     const blobs = [[-22, -22, 20], [22, -22, 20], [0, -34, 26], [0, -14, 22]];
     for (const [bx, by, br] of blobs) {
-      c.fillStyle = "#226033";
+      c.fillStyle = "#1a1650";
       c.beginPath();
       c.arc(bx * s, by * s, br * s, 0, TAU);
       c.fill();
     }
     for (const [bx, by, br] of blobs) {
-      c.fillStyle = "#2f7c40";
+      c.fillStyle = "#2a2478";
       c.beginPath();
       c.arc((bx - 2) * s, (by - 4) * s, br * 0.86 * s, 0, TAU);
       c.fill();
     }
-    c.fillStyle = "#55a85a";
+    c.fillStyle = "#7a4dff";
+    c.shadowColor = "#b44dff";
+    c.shadowBlur = 12;
     for (const [bx, by, br] of [[-24, -28, 10], [-2, -46, 13], [20, -30, 10], [-4, -22, 9]]) {
       c.beginPath();
       c.arc(bx * s, by * s, br * s, 0, TAU);
       c.fill();
     }
+    c.shadowBlur = 0;
     for (let i = 0; i < 5; i++) {
-      c.fillStyle = i % 2 ? "#ff6f91" : "#ffd166";
+      c.fillStyle = i % 2 ? "#ff5ad0" : "#ffe27a";
       c.beginPath();
       c.arc((h(3 + i) - 0.5) * 52 * s, -12 * s - h(8 + i) * 30 * s, 2.4 * s, 0, TAU);
       c.fill();

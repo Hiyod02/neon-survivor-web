@@ -19,7 +19,7 @@
           <span class="bar-label">VIE</span>
           <div class="bar"><div id="hp-fill" class="bar-fill hp"></div><span id="hp-text" class="bar-text">100 / 100</span></div>
         </div>
-        <div class="bar-row">
+        <div class="bar-row xp-row">
           <span class="bar-label">XP</span>
           <div class="bar"><div id="xp-fill" class="bar-fill xp"></div><span id="xp-text" class="bar-text">0 / 5</span></div>
         </div>
@@ -54,6 +54,13 @@
   <!-- Bannière (boss, nouveau niveau) -->
   <div id="banner" class="banner" aria-live="polite"></div>
 
+  <!-- Didacticiel : consigne en bas de l'écran -->
+  <div id="tut-box" class="tut-box hidden" aria-live="polite">
+    <div id="tut-visual" class="tut-visual" aria-hidden="true"></div>
+    <p id="tut-text" class="tut-text"></p>
+    <button id="tut-skip" class="tut-skip" type="button">PASSER</button>
+  </div>
+
   <!-- Commandes tactiles (téléphones et tablettes) -->
   <div id="touch-ui" class="hidden">
     <div id="joy-move" class="joy"><div class="joy-knob"></div></div>
@@ -61,58 +68,36 @@
     <button id="btn-pause" type="button" aria-label="Pause">II</button>
   </div>
 
-  <!-- Mode horizontal (téléphones tenus en portrait) -->
-  <div id="rotate-hint">
-    <div class="panel rotate-card">
-      <div class="rotate-icon" aria-hidden="true">▯</div>
-      <h2 class="title small">MODE HORIZONTAL</h2>
-      <p class="rotate-text">Tournez votre téléphone pour jouer en paysage.</p>
-      <button id="btn-rotate-go" class="btn" type="button">PASSER EN HORIZONTAL</button>
-      <button id="btn-rotate-skip" class="btn ghost small" type="button">Continuer en vertical</button>
-    </div>
-  </div>
-
-  <!-- Écran de début : menu façon arène -->
+  <!-- Écran de début : menu façon arène (structure Clash Royale adaptée) -->
   <div id="screen-start" class="screen screen-menu">
     <div class="menu-wrap">
-      <div class="menu-top">
-        <div class="menu-brand">
-          <h1 class="title menu-title">NEON<span>SURVIVOR</span></h1>
-          <p class="menu-tagline">Survivez le plus longtemps possible.</p>
+      <header class="menu-top">
+        <div class="menu-level-badge" title="Meilleur niveau atteint">
+          <span class="menu-level-label">NIV.</span>
+          <span id="menu-best-level" class="menu-level-num">1</span>
         </div>
+        <h1 class="title menu-title">NEON<span>SURVIVOR</span></h1>
         <div class="menu-top-right">
-          <p class="menu-record">Meilleur temps : <span id="best-start">00:00</span> · Pièces : <span id="wallet-start" class="coin-value">◎ 0</span></p>
-          <div class="btn-row">
-            <button id="btn-settings" class="btn ghost small" type="button">PARAMÈTRES</button>
-            <button id="btn-fs-start" class="btn ghost small fs-btn" type="button">PLEIN ÉCRAN</button>
+          <div class="menu-pills">
+            <span class="menu-pill">RECORD <b id="best-start">00:00</b></span>
+            <span class="menu-pill coin"><span id="wallet-start" class="coin-value">◎ 0</span></span>
+          </div>
+          <div class="menu-corner-btns">
+            <button id="btn-settings" class="menu-icon-btn" type="button" aria-label="Paramètres" title="Paramètres">⚙</button>
+            <button id="btn-fs-start" class="menu-icon-btn fs-btn" type="button" aria-label="Plein écran" title="Plein écran">⛶</button>
           </div>
         </div>
-      </div>
-      <div class="menu-middle">
-        <ul id="controls-list" class="controls menu-controls">
-          <li><b>Z Q S D</b> ou <b>flèches</b> pour se déplacer</li>
-          <li>Vos armes tirent <b>automatiquement</b> vers la souris</li>
-          <li><b>Échap</b> met le jeu en pause</li>
-          <li>À chaque niveau : choisissez <b>1 amélioration</b></li>
-        </ul>
-      </div>
-      <div class="cr-bar">
-        <button id="btn-shop" class="cr-side cr-shop" type="button">
-          <span class="cr-side-icon" aria-hidden="true">◈</span>
-          <span class="cr-side-title">BOUTIQUE</span>
-          <span class="cr-side-sub">Skins du personnage</span>
-        </button>
-        <div class="cr-play-wrap">
-          <button id="btn-start" class="cr-play" type="button">
-            <span class="cr-play-icon" aria-hidden="true">▶</span>
-            <span id="btn-start-label" class="cr-play-label">COMBAT</span>
-          </button>
-          <span id="play-sub" class="cr-play-sub">Mini-boss niv. 5 · Gros boss niv. 10</span>
-          <button id="btn-new-run" class="link-btn hidden" type="button">NOUVELLE PARTIE</button>
+      </header>
+
+      <section class="menu-arena">
+        <div class="menu-hero">
+          <canvas id="menu-player" class="menu-hero-canvas" width="220" height="220" aria-hidden="true"></canvas>
+          <div class="menu-pedestal" aria-hidden="true"></div>
+          <div class="menu-hero-name">VOTRE CHAMPION</div>
         </div>
-        <div class="cr-side cr-rival">
+        <div class="cr-side cr-rival menu-rival-card">
           <button id="btn-bestia" class="cr-rival-head" type="button">
-            <span>ADVERSAIRES</span><span class="cr-rival-more">BESTIAIRE ›</span>
+            <span>ADVERSAIRE</span><span class="cr-rival-more">BESTIAIRE ›</span>
           </button>
           <div class="cr-rival-stage">
             <button id="btn-rival-prev" class="cr-arrow" type="button" aria-label="Adversaire précédent">‹</button>
@@ -126,7 +111,45 @@
             <div class="cr-rival-dots" id="menu-rival-dots" aria-hidden="true"></div>
           </div>
         </div>
+      </section>
+
+      <div class="menu-play">
+        <button id="btn-start" class="cr-play" type="button">
+          <span class="cr-play-icon" aria-hidden="true">▶</span>
+          <span id="btn-start-label" class="cr-play-label">COMBAT</span>
+        </button>
+        <span id="play-sub" class="cr-play-sub">Mini-boss niv. 5 · Gros boss niv. 10</span>
+        <button id="btn-new-run" class="link-btn hidden" type="button">NOUVELLE PARTIE</button>
       </div>
+
+      <div id="menu-deck" class="menu-deck" aria-label="Vos meilleures améliorations"></div>
+
+      <div class="menu-help">
+        <button id="btn-howto" class="link-btn" type="button">? CONTRÔLES</button>
+        <button id="btn-tutorial" class="link-btn" type="button">DIDACTICIEL</button>
+      </div>
+
+      <nav class="menu-nav" aria-label="Menu principal">
+        <button id="btn-shop" class="nav-tab" type="button"><span class="nav-ico" aria-hidden="true">◈</span><span class="nav-txt">Boutique</span></button>
+        <button id="btn-nav-bestia" class="nav-tab" type="button"><span class="nav-ico" aria-hidden="true">☠</span><span class="nav-txt">Bestiaire</span></button>
+        <button id="btn-nav-combat" class="nav-tab nav-combat" type="button"><span class="nav-ico" aria-hidden="true">⚔</span><span class="nav-txt">Combat</span></button>
+        <button id="btn-nav-skins" class="nav-tab" type="button"><span class="nav-ico" aria-hidden="true">✦</span><span class="nav-txt">Skins</span></button>
+        <button id="btn-nav-settings" class="nav-tab" type="button"><span class="nav-ico" aria-hidden="true">⚙</span><span class="nav-txt">Réglages</span></button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Explication des contrôles (premier lancement + rappel du menu) -->
+  <div id="screen-howto" class="screen hidden">
+    <div class="panel howto-panel">
+      <h2 class="title small">COMMENT JOUER</h2>
+      <p id="howto-sub" class="subtitle">Survivez le plus longtemps possible.</p>
+      <ul id="howto-list" class="controls howto-list"></ul>
+      <div class="btn-row">
+        <button id="btn-howto-tutorial" class="btn small" type="button">DIDACTICIEL</button>
+        <button id="btn-howto-close" class="btn" type="button">COMPRIS !</button>
+      </div>
+      <p class="best-line">Les ennemis laissent tomber des pièces ◎ : dépensez-les dans la Boutique pour acheter des skins.</p>
     </div>
   </div>
 
@@ -162,6 +185,10 @@
           <output id="set-sfx-val" class="setting-val" for="set-sfx">80 %</output>
         </label>
       </div>
+      <div class="btn-row">
+        <button id="btn-howto-settings" class="btn ghost small" type="button">COMMENT JOUER</button>
+        <button id="btn-tutorial-settings" class="btn ghost small" type="button">DIDACTICIEL</button>
+      </div>
       <button id="btn-settings-back" class="btn" type="button">RETOUR</button>
     </div>
   </div>
@@ -171,6 +198,7 @@
     <div class="panel wide">
       <h2 class="title small">BOUTIQUE</h2>
       <p class="subtitle">Skins supplémentaires pour votre personnage.</p>
+      <p class="shop-tip">Les ennemis laissent tomber des pièces ◎ (davantage sur les élites et les boss).</p>
       <p class="shop-wallet">PIÈCES : <span id="shop-coins" class="coin-value">◎ 0</span></p>
       <div id="shop-items" class="shop-items"></div>
       <button id="btn-shop-back" class="btn" type="button">RETOUR</button>
@@ -183,7 +211,7 @@
       <h2 class="title small">BESTIAIRE</h2>
       <p id="bestia-sub" class="subtitle">Adversaires découverts : 1 / 7. Les fiches grises se révèlent en jeu.</p>
       <div id="bestia-items" class="bestia-grid"></div>
-      <p class="bestia-note">Les PV et dégâts augmentent avec la durée de la partie. Mini-boss au niveau 5, gros boss au niveau 10 de chaque map.</p>
+      <p class="bestia-note">Les PV et dégâts augmentent avec la durée de la partie. Mini-boss au niveau 5, gros boss au niveau 10 de chaque map. Après le niveau 10 : élites, encerclements et charges.</p>
       <button id="btn-bestia-back" class="btn" type="button">RETOUR</button>
     </div>
   </div>
