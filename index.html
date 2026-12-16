@@ -1,1 +1,245 @@
-@@INDEX@@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>NEON SURVIVOR</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-bars">
+        <div class="bar-row">
+          <span class="bar-label">VIE</span>
+          <div class="bar"><div id="hp-fill" class="bar-fill hp"></div><span id="hp-text" class="bar-text">100 / 100</span></div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">XP</span>
+          <div class="bar"><div id="xp-fill" class="bar-fill xp"></div><span id="xp-text" class="bar-text">0 / 5</span></div>
+        </div>
+        <div class="coin-row">
+          <span class="bar-label">PIÈCES</span>
+          <span id="coin-hud" class="coin-value">◎ 0</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-stats">
+          <div class="stat"><span class="stat-label">TEMPS</span><span id="stat-time" class="stat-value">00:00</span></div>
+          <div class="stat"><span class="stat-label">NIVEAU</span><span id="stat-level" class="stat-value">1</span></div>
+          <div class="stat"><span class="stat-label">ÉLIMINÉS</span><span id="stat-kills" class="stat-value">0</span></div>
+        </div>
+        <button id="btn-pause-hud" class="hud-icon-btn" type="button" aria-label="Pause" title="Pause (Échap)">II</button>
+        <button id="btn-fs-game" class="hud-icon-btn" type="button" aria-label="Plein écran" title="Plein écran">⛶</button>
+      </div>
+    </div>
+    <div id="boss-hud" class="hidden">
+      <div class="boss-head">
+        <span class="boss-label">BOSS</span>
+        <span id="boss-hp-text" class="boss-hp-text"></span>
+      </div>
+      <div class="bar boss-bar"><div id="boss-fill" class="bar-fill boss"></div></div>
+    </div>
+    <div id="minimap-wrap" aria-hidden="true">
+      <canvas id="minimap" width="220" height="220"></canvas>
+    </div>
+    <div id="hint">ZQSD / FLÈCHES : déplacer &nbsp;·&nbsp; SOURIS : viser &nbsp;·&nbsp; ÉCHAP : pause</div>
+  </div>
+
+  <!-- Bannière (boss, nouveau niveau) -->
+  <div id="banner" class="banner" aria-live="polite"></div>
+
+  <!-- Commandes tactiles (téléphones et tablettes) -->
+  <div id="touch-ui" class="hidden">
+    <div id="joy-move" class="joy"><div class="joy-knob"></div></div>
+    <div id="joy-aim" class="joy"><div class="joy-knob"></div></div>
+    <button id="btn-pause" type="button" aria-label="Pause">II</button>
+  </div>
+
+  <!-- Mode horizontal (téléphones tenus en portrait) -->
+  <div id="rotate-hint">
+    <div class="panel rotate-card">
+      <div class="rotate-icon" aria-hidden="true">▯</div>
+      <h2 class="title small">MODE HORIZONTAL</h2>
+      <p class="rotate-text">Tournez votre téléphone pour jouer en paysage.</p>
+      <button id="btn-rotate-go" class="btn" type="button">PASSER EN HORIZONTAL</button>
+      <button id="btn-rotate-skip" class="btn ghost small" type="button">Continuer en vertical</button>
+    </div>
+  </div>
+
+  <!-- Écran de début : menu façon arène -->
+  <div id="screen-start" class="screen screen-menu">
+    <div class="menu-wrap">
+      <div class="menu-top">
+        <div class="menu-brand">
+          <h1 class="title menu-title">NEON<span>SURVIVOR</span></h1>
+          <p class="menu-tagline">Survivez le plus longtemps possible.</p>
+        </div>
+        <div class="menu-top-right">
+          <p class="menu-record">Meilleur temps : <span id="best-start">00:00</span> · Pièces : <span id="wallet-start" class="coin-value">◎ 0</span></p>
+          <div class="btn-row">
+            <button id="btn-settings" class="btn ghost small" type="button">PARAMÈTRES</button>
+            <button id="btn-fs-start" class="btn ghost small fs-btn" type="button">PLEIN ÉCRAN</button>
+          </div>
+        </div>
+      </div>
+      <div class="menu-middle">
+        <ul id="controls-list" class="controls menu-controls">
+          <li><b>Z Q S D</b> ou <b>flèches</b> pour se déplacer</li>
+          <li>Vos armes tirent <b>automatiquement</b> vers la souris</li>
+          <li><b>Échap</b> met le jeu en pause</li>
+          <li>À chaque niveau : choisissez <b>1 amélioration</b></li>
+        </ul>
+      </div>
+      <div class="cr-bar">
+        <button id="btn-shop" class="cr-side cr-shop" type="button">
+          <span class="cr-side-icon" aria-hidden="true">◈</span>
+          <span class="cr-side-title">BOUTIQUE</span>
+          <span class="cr-side-sub">Skins du personnage</span>
+        </button>
+        <div class="cr-play-wrap">
+          <button id="btn-start" class="cr-play" type="button">
+            <span class="cr-play-icon" aria-hidden="true">▶</span>
+            <span id="btn-start-label" class="cr-play-label">COMBAT</span>
+          </button>
+          <span id="play-sub" class="cr-play-sub">Mini-boss niv. 5 · Gros boss niv. 10</span>
+          <button id="btn-new-run" class="link-btn hidden" type="button">NOUVELLE PARTIE</button>
+        </div>
+        <div class="cr-side cr-rival">
+          <button id="btn-bestia" class="cr-rival-head" type="button">
+            <span>ADVERSAIRES</span><span class="cr-rival-more">BESTIAIRE ›</span>
+          </button>
+          <div class="cr-rival-stage">
+            <button id="btn-rival-prev" class="cr-arrow" type="button" aria-label="Adversaire précédent">‹</button>
+            <canvas id="menu-rival" class="cr-rival-canvas" width="96" height="96" aria-hidden="true"></canvas>
+            <button id="btn-rival-next" class="cr-arrow" type="button" aria-label="Adversaire suivant">›</button>
+          </div>
+          <div class="cr-rival-info">
+            <div class="cr-rival-name" id="menu-rival-name">RAMPEUR</div>
+            <div class="cr-rival-role" id="menu-rival-role">Corps à corps · niveau 1</div>
+            <div class="cr-rival-desc" id="menu-rival-desc">Le voyou de base.</div>
+            <div class="cr-rival-dots" id="menu-rival-dots" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="screen-pause" class="screen hidden">
+    <div class="panel">
+      <h2 class="title small">PAUSE</h2>
+      <button id="btn-resume" class="btn">REPRENDRE</button>
+      <div class="btn-row">
+        <button id="btn-bestia-pause" class="btn ghost small" type="button">BESTIAIRE</button>
+        <button id="btn-settings-pause" class="btn ghost small" type="button">PARAMÈTRES</button>
+        <button id="btn-fs-pause" class="btn ghost small fs-btn" type="button">PLEIN ÉCRAN</button>
+      </div>
+      <button id="btn-quit" class="btn ghost">QUITTER</button>
+      <p id="pause-hint" class="best-line">Échap pour reprendre · La partie est sauvegardée si vous quittez.</p>
+    </div>
+  </div>
+
+  <!-- Paramètres -->
+  <div id="screen-settings" class="screen hidden">
+    <div class="panel">
+      <h2 class="title small">PARAMÈTRES</h2>
+      <p class="subtitle">Réglez le son du jeu.</p>
+      <div class="settings">
+        <label class="setting-row" for="set-music">
+          <span class="setting-label">MUSIQUE</span>
+          <input id="set-music" class="slider" type="range" min="0" max="100" step="5" value="60" aria-label="Volume de la musique">
+          <output id="set-music-val" class="setting-val" for="set-music">60 %</output>
+        </label>
+        <label class="setting-row" for="set-sfx">
+          <span class="setting-label">EFFETS</span>
+          <input id="set-sfx" class="slider" type="range" min="0" max="100" step="5" value="80" aria-label="Volume des effets sonores">
+          <output id="set-sfx-val" class="setting-val" for="set-sfx">80 %</output>
+        </label>
+      </div>
+      <button id="btn-settings-back" class="btn" type="button">RETOUR</button>
+    </div>
+  </div>
+
+  <!-- Boutique -->
+  <div id="screen-shop" class="screen hidden">
+    <div class="panel wide">
+      <h2 class="title small">BOUTIQUE</h2>
+      <p class="subtitle">Skins supplémentaires pour votre personnage.</p>
+      <p class="shop-wallet">PIÈCES : <span id="shop-coins" class="coin-value">◎ 0</span></p>
+      <div id="shop-items" class="shop-items"></div>
+      <button id="btn-shop-back" class="btn" type="button">RETOUR</button>
+    </div>
+  </div>
+
+  <!-- Bestiaire -->
+  <div id="screen-bestia" class="screen hidden">
+    <div class="panel wide bestia-panel">
+      <h2 class="title small">BESTIAIRE</h2>
+      <p id="bestia-sub" class="subtitle">Adversaires découverts : 1 / 7. Les fiches grises se révèlent en jeu.</p>
+      <div id="bestia-items" class="bestia-grid"></div>
+      <p class="bestia-note">Les PV et dégâts augmentent avec la durée de la partie. Mini-boss au niveau 5, gros boss au niveau 10 de chaque map.</p>
+      <button id="btn-bestia-back" class="btn" type="button">RETOUR</button>
+    </div>
+  </div>
+
+  <!-- Niveau supérieur -->
+  <div id="screen-levelup" class="screen hidden">
+    <button id="btn-pause-level" class="btn ghost small pause-corner" type="button" aria-label="Pause">II PAUSE</button>
+    <div class="panel wide">
+      <h2 class="title small">NIVEAU SUPÉRIEUR</h2>
+      <p id="levelup-sub" class="subtitle">Choisissez une amélioration</p>
+      <div id="upgrades" class="upgrades"></div>
+    </div>
+  </div>
+
+  <!-- Victoire : carte terminée, avant de charger la suivante -->
+  <div id="screen-victory" class="screen hidden">
+    <button id="btn-pause-victory" class="btn ghost small pause-corner" type="button" aria-label="Pause">II PAUSE</button>
+    <div class="panel victory-panel">
+      <p class="victory-kicker">CARTE TERMINÉE</p>
+      <h2 class="title small victory-title">VICTOIRE !</h2>
+      <p id="victory-sub" class="subtitle">PRAIRIE — tous les ennemis sont éliminés</p>
+      <div class="over-stats victory-stats">
+        <div class="stat"><span class="stat-label">TEMPS</span><span id="victory-time" class="stat-value">00:00</span></div>
+        <div class="stat"><span class="stat-label">NIVEAU</span><span id="victory-level" class="stat-value">1</span></div>
+        <div class="stat"><span class="stat-label">ÉLIMINÉS</span><span id="victory-kills" class="stat-value">0</span></div>
+        <div class="stat"><span class="stat-label">PIÈCES</span><span id="victory-coins" class="stat-value">◎ 0</span></div>
+      </div>
+      <p id="victory-next" class="best-line">Prochaine carte : <b>PLAGE</b></p>
+      <button id="btn-victory-continue" class="btn victory-continue" type="button">CONTINUER</button>
+      <button id="btn-victory-quit" class="btn ghost small" type="button">QUITTER</button>
+      <p class="best-line">Continuer charge la carte suivante. Quitter sauvegarde la partie.</p>
+    </div>
+  </div>
+
+  <!-- Game over -->
+  <div id="screen-over" class="screen hidden">
+    <div class="panel">
+      <h2 class="title small dead">GAME OVER</h2>
+      <div class="over-stats">
+        <div class="stat"><span class="stat-label">TEMPS</span><span id="over-time" class="stat-value">00:00</span></div>
+        <div class="stat"><span class="stat-label">NIVEAU</span><span id="over-level" class="stat-value">1</span></div>
+        <div class="stat"><span class="stat-label">ÉLIMINÉS</span><span id="over-kills" class="stat-value">0</span></div>
+      </div>
+      <p id="over-coins" class="best-line">Pièces gagnées : <span class="coin-value">◎ 0</span></p>
+      <p id="over-best" class="best-line">Meilleur temps : 00:00</p>
+      <button id="btn-restart" class="btn">REJOUER</button>
+      <div class="btn-row">
+        <button id="btn-shop-over" class="btn ghost small" type="button">BOUTIQUE</button>
+        <button id="btn-menu" class="btn ghost small" type="button">MENU</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="biomes.js"></script>
+<script src="audio.js"></script>
+<script src="skins.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
